@@ -2,61 +2,29 @@
 
 import React, { useState } from "react";
 import {
-  Mail,
-  Globe,
-  BookOpen,
+  ChevronRight,
+  Search,
+  Check,
+  Star,
+  Gamepad2,
+  Terminal,
+  Layers,
   Sparkles,
   Heart,
   Share2,
-  Check,
-  ExternalLink,
-  Code2,
-  Award,
-  Send,
-  Layers,
-  Zap,
-  Star,
-  Terminal,
-  ArrowUpRight,
-  Smile,
+  Lock,
+  Mail,
+  HelpCircle,
+  Cpu,
+  Monitor,
+  Tv,
 } from "lucide-react";
 
-const GithubIcon = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-    <path d="M9 18c-4.51 2-5-2-7-2" />
-  </svg>
-);
-
-const LinkedinIcon = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-    <rect width="4" height="12" x="2" y="9" />
-    <circle cx="4" cy="4" r="2" />
-  </svg>
-);
-
 export default function Home() {
-  const [likes, setLikes] = useState(342);
-  const [hasLiked, setHasLiked] = useState(false);
+  const [activePoll, setActivePoll] = useState<string>("next16");
+  const [pollVoted, setPollVoted] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<"links" | "projects" | "contact">("links");
-  const [themeMode, setThemeMode] = useState<"yellow" | "pink" | "cyan">("yellow");
-
-  // Form states
-  const [contactName, setContactName] = useState("");
-  const [contactMessage, setContactMessage] = useState("");
-  const [messageSent, setMessageSent] = useState(false);
-
-  const handleLike = () => {
-    if (!hasLiked) {
-      setLikes((prev) => prev + 1);
-      setHasLiked(true);
-    } else {
-      setLikes((prev) => prev - 1);
-      setHasLiked(false);
-    }
-  };
+  const [heroColor, setHeroColor] = useState<"lavender" | "teal" | "red">("lavender");
 
   const handleCopyLink = () => {
     if (typeof window !== "undefined") {
@@ -66,433 +34,447 @@ export default function Home() {
     }
   };
 
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!contactMessage.trim()) return;
-    setMessageSent(true);
-    setTimeout(() => {
-      setMessageSent(false);
-      setContactName("");
-      setContactMessage("");
-    }, 3000);
-  };
-
-  // Neobrutalism theme config
-  const themes = {
-    yellow: {
-      accentBg: "bg-[#FFE600]",
-      accentText: "text-black",
-      cardBorder: "border-black",
-      badgeBg: "bg-[#FF66C4]",
-      tabActive: "bg-[#FFE600]",
-      buttonBg: "bg-[#FFE600] hover:bg-[#ebd300]",
+  const heroAccents = {
+    lavender: {
+      bg: "bg-[#acace7]",
+      title: "KIM YURIM // VIBE CODE",
+      tagline: "Gorgeous graphics, fast execution & high-vibe web applications.",
     },
-    pink: {
-      accentBg: "bg-[#FF66C4]",
-      accentText: "text-black",
-      cardBorder: "border-black",
-      badgeBg: "bg-[#00F0FF]",
-      tabActive: "bg-[#FF66C4]",
-      buttonBg: "bg-[#FF66C4] hover:bg-[#f04eb4]",
+    teal: {
+      bg: "bg-[#206479]",
+      title: "SYSTEMS & HARDWARE",
+      tagline: "Powered by Next.js 16, React 19 & TypeScript infrastructure.",
     },
-    cyan: {
-      accentBg: "bg-[#00F0FF]",
-      accentText: "text-black",
-      cardBorder: "border-black",
-      badgeBg: "bg-[#FFE600]",
-      tabActive: "bg-[#00F0FF]",
-      buttonBg: "bg-[#00F0FF] hover:bg-[#00d5e3]",
+    red: {
+      bg: "bg-[#a7282b]",
+      title: "GAMES & PROJECTS",
+      tagline: "High-octane interactive frontend experiences & AI tools.",
     },
   };
 
-  const currentTheme = themes[themeMode];
+  const currentHero = heroAccents[heroColor];
 
-  const links = [
+  const newsItems = [
     {
-      title: "공식 포트폴리오 웹사이트",
-      desc: "인터랙티브 웹 프로젝트 및 상세 작업물",
-      icon: <Globe className="w-6 h-6 text-black" />,
-      url: "#",
-      tag: "MUST SEE ★",
-      tagBg: "bg-[#FF66C4]",
+      title: "Kim Yurim launches new Nintendo 2001 Console Hardware Profile UI!",
+      date: "09.19.2026",
+      category: "ANNOUNCEMENT",
     },
     {
-      title: "GitHub 프로필",
-      desc: "오픈소스 기여 및 최신 리포지토리",
-      icon: <GithubIcon className="w-6 h-6 text-black" />,
-      url: "https://github.com",
-      tag: "@yurim-dev",
-      tagBg: "bg-[#00F0FF]",
+      title: "Next.js 16 & Turbopack integration benchmarks released",
+      date: "09.18.2026",
+      category: "TECH SPECS",
     },
     {
-      title: "기술 블로그 (Velog)",
-      desc: "프론트엔드 성능 최적화 & 회고 기록",
-      icon: <BookOpen className="w-6 h-6 text-black" />,
-      url: "https://velog.io",
-      tag: "WEEKLY",
-      tagBg: "bg-[#A3E635]",
-    },
-    {
-      title: "LinkedIn 프로필",
-      desc: "경력 네트워킹 및 비즈니스 연락",
-      icon: <LinkedinIcon className="w-6 h-6 text-black" />,
-      url: "https://linkedin.com",
-      tag: "CONNECT",
-      tagBg: "bg-[#FFE600]",
+      title: "MyLink Profile Service hits 500+ stars on GitHub",
+      date: "09.15.2026",
+      category: "COMMUNITY",
     },
   ];
 
-  const projects = [
+  const projectTiles = [
     {
-      name: "MYLINK.EXE",
-      desc: "Next.js 16 + Neobrutalism 스타일의 초고속 퍼스널 브랜딩 프로필",
-      tech: ["Next.js 16", "Tailwind CSS", "TypeScript"],
+      name: "MYLINK CONSOLE",
+      desc: "Brushed-periwinkle hardware interface rendered in Next.js 16",
       stars: "284",
-      bg: "bg-[#FFE600]",
+      tag: "GAME BOY ADVANCE",
+      icon: <Gamepad2 className="w-6 h-6 text-[#21242e]" />,
     },
     {
-      name: "VIBE CODE ASSISTANT",
-      desc: "개발자의 반복 업무를 자동화하는 AI 파이프라인 대시보드",
-      tech: ["React 19", "Node.js", "OpenAI API"],
+      name: "AI CODE HUB",
+      desc: "Automated LLM prompt pipeline management tool",
       stars: "192",
-      bg: "bg-[#00F0FF]",
+      tag: "NINTENDO 64",
+      icon: <Terminal className="w-6 h-6 text-[#21242e]" />,
     },
     {
-      name: "NEO UI KIT",
-      desc: "강렬한 대비와 입체적인 그림자를 제공하는 리액트 컴포넌트 팩",
-      tech: ["React", "CSS Modules", "Storybook"],
+      name: "VIBE UI KIT",
+      desc: "Beveled metal plates & retro component library",
       stars: "450",
-      bg: "bg-[#FF66C4]",
+      tag: "GAME CUBE",
+      icon: <Layers className="w-6 h-6 text-[#21242e]" />,
     },
-  ];
-
-  const techStack = [
-    "React 19",
-    "Next.js 16",
-    "TypeScript",
-    "Tailwind CSS",
-    "AI / LLM Prompting",
-    "Git & GitHub",
+    {
+      name: "HARDWARE ENGINE",
+      desc: "Pixel-perfect vintage web UI reproduction framework",
+      stars: "310",
+      tag: "SNES",
+      icon: <Cpu className="w-6 h-6 text-[#21242e]" />,
+    },
   ];
 
   return (
-    <main className="min-h-screen w-full bg-[#FAF8F5] bg-[radial-gradient(#000000_1.5px,transparent_1.5px)] [background-size:24px_24px] text-black flex flex-col items-center justify-start py-8 sm:py-12 px-4 selection:bg-[#FFE600] selection:text-black">
-      {/* Floating Toast Notification */}
+    <div className="min-h-screen bg-[#5b6a97] text-[#21242e] font-sans flex justify-center py-6 px-2 sm:px-4">
+      {/* Toast Notification */}
       {copied && (
-        <div className="fixed top-6 z-50 flex items-center gap-2.5 px-6 py-3 bg-[#A3E635] text-black border-4 border-black neo-shadow-lg font-black text-sm animate-bounce">
-          <Check className="w-5 h-5 stroke-[3]" />
-          <span>프로필 링크가 복사되었습니다! 🚀</span>
+        <div className="fixed top-4 z-50 flex items-center gap-2 px-5 py-2.5 bg-[#ecab37] text-[#21242e] border-2 border-[#21242e] font-bold text-xs shadow-lg uppercase animate-bounce">
+          <Check className="w-4 h-4 stroke-[3]" />
+          <span>LINK COPIED TO CLIPBOARD!</span>
         </div>
       )}
 
-      {/* Decorative Neobrutalist Floating Stickers */}
-      <div className="hidden lg:block absolute top-12 left-12 bg-[#FF66C4] border-4 border-black neo-shadow p-3 font-black text-xs uppercase -rotate-6 z-0">
-        ⚡ HIGH CONTRAST VIBE
-      </div>
-      <div className="hidden lg:block absolute top-24 right-16 bg-[#00F0FF] border-4 border-black neo-shadow p-3 font-black text-xs uppercase rotate-6 z-0">
-        💻 FRONTEND DEVELOPER
-      </div>
-      <div className="hidden lg:block absolute bottom-20 left-16 bg-[#FFE600] border-4 border-black neo-shadow p-3 font-black text-xs uppercase rotate-12 z-0">
-        🎨 NEOBRUTALISM UI
-      </div>
-
-      {/* Main Window Container */}
-      <div className="relative w-full max-w-lg z-10 space-y-4">
-        {/* Retro OS Header Bar */}
-        <div className="bg-[#FFE600] border-4 border-black neo-shadow p-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-3.5 h-3.5 rounded-full bg-red-500 border-2 border-black" />
-            <div className="w-3.5 h-3.5 rounded-full bg-yellow-400 border-2 border-black" />
-            <div className="w-3.5 h-3.5 rounded-full bg-green-500 border-2 border-black" />
-            <span className="ml-2 font-black text-xs tracking-wider uppercase flex items-center gap-1.5">
-              <Terminal className="w-4 h-4 stroke-[2.5]" />
-              MYLINK.EXE // PORTFOLIO
-            </span>
-          </div>
-          <span className="bg-[#A3E635] text-black border-2 border-black font-black text-[10px] px-2 py-0.5 uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-            ONLINE 🔥
-          </span>
+      {/* Main Console Chassis (Fixed-Width Application Canvas ~820px) */}
+      <div className="w-full max-w-[840px] relative">
+        {/* Left Rail Rotated Tabs */}
+        <div className="hidden lg:flex flex-col gap-2 absolute -left-7 top-36 z-0">
+          {["TOP TEN", "TOP RENTALS", "PLAYER'S CHOICE", "ESRB RATINGS"].map((tab, i) => (
+            <div
+              key={i}
+              className="nintendo-carbon text-[#9fbee7] font-bold text-[9px] tracking-wider px-2 py-1 border border-[#3d4f97] -rotate-90 origin-right cursor-pointer hover:text-white"
+            >
+              {tab}
+            </div>
+          ))}
         </div>
 
-        {/* Main Card Content */}
-        <div className="bg-white border-4 border-black neo-shadow-xl p-6 sm:p-8 space-y-6">
-          {/* Top Controls: Theme Switcher */}
-          <div className="flex items-center justify-between border-b-4 border-black pb-4">
-            <div className="flex items-center gap-1.5 bg-black text-white px-3 py-1 font-black text-xs uppercase">
-              <Sparkles className="w-4 h-4 text-[#FFE600]" />
-              STYLE: NEOBRUTALISM
+        {/* Masthead Header */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-2 px-2">
+          {/* Mario Mascot & Speech Bubble */}
+          <div className="flex items-center gap-3">
+            {/* Mascot Icon Pill */}
+            <div className="w-12 h-12 rounded-full bg-[#e60012] border-2 border-[#ffffff] flex items-center justify-center text-white font-black text-xl shadow-md">
+              M
             </div>
-
-            {/* Theme Accent Pickers */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setThemeMode("yellow")}
-                className={`w-6 h-6 rounded-none bg-[#FFE600] border-2 border-black font-black text-[10px] neo-press ${
-                  themeMode === "yellow" ? "ring-2 ring-black scale-110 neo-shadow-sm" : "opacity-60"
-                }`}
-                title="Neon Yellow"
-              >
-                Y
-              </button>
-              <button
-                onClick={() => setThemeMode("pink")}
-                className={`w-6 h-6 rounded-none bg-[#FF66C4] border-2 border-black font-black text-[10px] neo-press ${
-                  themeMode === "pink" ? "ring-2 ring-black scale-110 neo-shadow-sm" : "opacity-60"
-                }`}
-                title="Cyber Pink"
-              >
-                P
-              </button>
-              <button
-                onClick={() => setThemeMode("cyan")}
-                className={`w-6 h-6 rounded-none bg-[#00F0FF] border-2 border-black font-black text-[10px] neo-press ${
-                  themeMode === "cyan" ? "ring-2 ring-black scale-110 neo-shadow-sm" : "opacity-60"
-                }`}
-                title="Electric Cyan"
-              >
-                C
-              </button>
+            {/* Speech Bubble */}
+            <div className="relative bg-[#ffffff] border-2 border-[#21242e] rounded-xl px-3 py-1.5 shadow-sm">
+              <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-y-4 border-y-transparent border-r-8 border-r-[#21242e]" />
+              <p className="text-[11px] font-bold text-[#21242e] leading-tight">
+                &quot;Welcome to Nintendo.com! Check out Yurim&apos;s Profile!&quot;
+              </p>
             </div>
           </div>
 
-          {/* Profile Header (Avatar + Info) */}
-          <div className="flex flex-col items-center text-center space-y-4">
-            {/* Avatar Box with Sticker Tag */}
-            <div className="relative">
-              {/* Sticker Tag */}
-              <div className="absolute -top-3 -right-6 bg-[#A3E635] text-black border-2 border-black font-black text-[10px] px-2 py-0.5 uppercase neo-shadow-sm rotate-6 z-20">
-                AVAILABLE FOR WORK
-              </div>
+          {/* Search Module */}
+          <div className="flex items-center gap-1.5 bg-[#7a8aba] p-1.5 border-t-2 border-l-2 border-[#a6b7e5] border-r-2 border-b-2 border-[#3d4f97]">
+            <input
+              type="text"
+              placeholder="Search Nintendo.com..."
+              className="px-2 py-1 bg-white border border-[#3d4f97] text-xs font-bold w-36 sm:w-44 focus:outline-none"
+            />
+            <select className="px-1.5 py-1 bg-white border border-[#3d4f97] text-[11px] font-bold">
+              <option>All</option>
+              <option>Games</option>
+              <option>Systems</option>
+            </select>
+            <button className="nintendo-btn-amber px-2.5 py-1 text-[11px] font-black tracking-wider flex items-center gap-1">
+              <Search className="w-3 h-3 stroke-[3]" />
+              GO
+            </button>
+          </div>
+        </div>
 
-              {/* Main Avatar Square */}
-              <div className={`w-28 h-28 ${currentTheme.accentBg} border-4 border-black neo-shadow-lg flex items-center justify-center font-black text-5xl text-black`}>
-                김
-              </div>
+        {/* Outer Beveled Metallic Chassis */}
+        <div className="nintendo-plate p-3 shadow-2xl relative z-10">
+          {/* Carbon Command Layer (Primary Top Nav Bar) */}
+          <div className="nintendo-carbon p-2 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0d0f14]">
+            {/* Nintendo Red Logo Racetrack Pill */}
+            <div className="bg-white rounded-full px-3 py-1 border-2 border-[#e60012] flex items-center justify-center">
+              <span className="text-[#e60012] font-black text-sm tracking-tighter uppercase italic">
+                Nintendo
+              </span>
             </div>
 
-            {/* User Name & Titles */}
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight flex items-center justify-center gap-2">
-                김유림
-                <Smile className="w-7 h-7 stroke-[2.5] text-black fill-[#FFE600]" />
+            {/* Primary Section Words */}
+            <div className="flex items-center gap-4 sm:gap-6 text-[#e48600] font-black text-xs sm:text-sm tracking-wider uppercase">
+              <button
+                onClick={() => setHeroColor("red")}
+                className={`hover:text-white transition-colors ${heroColor === "red" ? "text-white underline" : ""}`}
+              >
+                GAMES
+              </button>
+              <button
+                onClick={() => setHeroColor("teal")}
+                className={`hover:text-white transition-colors ${heroColor === "teal" ? "text-white underline" : ""}`}
+              >
+                SYSTEMS
+              </button>
+              <button
+                onClick={() => setHeroColor("lavender")}
+                className={`hover:text-white transition-colors ${heroColor === "lavender" ? "text-white underline" : ""}`}
+              >
+                NEWS
+              </button>
+              <span className="hover:text-white cursor-pointer">NSIDER</span>
+              <span className="hover:text-white cursor-pointer">DOWNLOADS</span>
+            </div>
+
+            {/* Utility Chips */}
+            <div className="hidden sm:flex items-center gap-2">
+              <span className="nintendo-btn-amber text-[10px] font-black px-2 py-0.5 uppercase cursor-pointer">
+                GAME FINDER
+              </span>
+              <span className="nintendo-btn-amber text-[10px] font-black px-2 py-0.5 uppercase cursor-pointer">
+                CODE BANK
+              </span>
+            </div>
+          </div>
+
+          {/* Secondary Subnav Strip */}
+          <div className="bg-[#9fbee7] border-t border-[#8ba1d4] border-b-2 border-[#3d4f97] px-3 py-1.5 flex flex-wrap items-center justify-between text-[11px] font-bold text-[#21242e]">
+            <div className="flex flex-wrap items-center gap-3 tracking-tight">
+              <span className="hover:underline cursor-pointer">PARENTS</span>
+              <span>|</span>
+              <span className="hover:underline cursor-pointer">CUSTOMER SERVICE</span>
+              <span>|</span>
+              <span className="hover:underline cursor-pointer">CORPORATE</span>
+              <span>|</span>
+              <span className="hover:underline cursor-pointer">GLOBAL</span>
+              <span>|</span>
+              <span className="hover:underline cursor-pointer">PRIVACY</span>
+              <span>|</span>
+              <span className="hover:underline cursor-pointer">STORE</span>
+              <span>|</span>
+              <span className="hover:underline cursor-pointer">CONTACT</span>
+            </div>
+
+            {/* Hero Accent Switcher Buttons */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-black text-[#3d4f97] uppercase">HERO TINT:</span>
+              <button
+                onClick={() => setHeroColor("lavender")}
+                className={`w-3.5 h-3.5 bg-[#acace7] border border-[#21242e] ${heroColor === "lavender" ? "ring-2 ring-white" : ""}`}
+                title="Lavender (Home)"
+              />
+              <button
+                onClick={() => setHeroColor("teal")}
+                className={`w-3.5 h-3.5 bg-[#206479] border border-[#21242e] ${heroColor === "teal" ? "ring-2 ring-white" : ""}`}
+                title="Systems Teal"
+              />
+              <button
+                onClick={() => setHeroColor("red")}
+                className={`w-3.5 h-3.5 bg-[#a7282b] border border-[#21242e] ${heroColor === "red" ? "ring-2 ring-white" : ""}`}
+                title="Games Red"
+              />
+            </div>
+          </div>
+
+          {/* Hero Field Box-Art Panel */}
+          <div className={`mt-3 ${currentHero.bg} border-2 border-[#3d4f97] p-5 sm:p-7 relative overflow-hidden text-white shadow-inner`}>
+            {/* Background Grid Pattern */}
+            <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.15)_1px,transparent_1px)] [background-size:12px_12px] pointer-events-none" />
+
+            <div className="relative z-10 max-w-xl">
+              <div className="inline-block bg-[#f68d1f] text-white border border-[#ffffff] font-black text-[10px] px-2.5 py-0.5 uppercase mb-2 tracking-wider">
+                FEATURED HARDWARE PROFILE
+              </div>
+              
+              {/* Box-Art Display Typography */}
+              <h1 className="nintendo-boxart-text text-3xl sm:text-4xl font-black tracking-tight uppercase leading-none">
+                {currentHero.title}
               </h1>
-              <div className="mt-2 inline-block bg-[#00F0FF] text-black border-3 border-black font-extrabold px-3.5 py-1 text-xs sm:text-sm neo-shadow-sm -rotate-1 uppercase">
-                Frontend & Vibe Developer 🚀
+
+              <p className="mt-3 text-xs sm:text-sm font-bold text-white drop-shadow leading-relaxed">
+                {currentHero.tagline}
+              </p>
+
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                {/* Signal Orange Circular Arrow CTA */}
+                <button
+                  onClick={handleCopyLink}
+                  className="nintendo-btn-signal px-4 py-2 font-black text-xs uppercase flex items-center gap-2"
+                >
+                  <div className="w-5 h-5 rounded-full bg-white text-[#f68d1f] flex items-center justify-center font-black">
+                    ➔
+                  </div>
+                  <span>SHARE PROFILE</span>
+                </button>
+
+                <div className="bg-[#21242e] text-[#ecab37] border border-[#3d4f97] font-black text-[11px] px-3 py-2 uppercase">
+                  STATUS: AVAILABLE FOR WORK ★
+                </div>
               </div>
             </div>
-
-            {/* Bio Box */}
-            <div className="w-full bg-[#FAF8F5] border-3 border-black p-4 neo-shadow-sm font-bold text-xs sm:text-sm text-black text-left leading-relaxed">
-              💬 &quot;AI와 최신 웹 기술을 결합하여 직관적이고 완성도 높은 웹 인터페이스를 만듭니다. 거침없는 디자인과 빠른 실행력을 지향합니다.&quot;
-            </div>
-
-            {/* Action Buttons: Like & Share */}
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <button
-                onClick={handleLike}
-                className={`flex items-center justify-center gap-2 py-3 px-4 border-3 border-black font-black text-xs sm:text-sm neo-shadow neo-press ${
-                  hasLiked ? "bg-[#FF66C4] text-black" : "bg-white hover:bg-zinc-100 text-black"
-                }`}
-              >
-                <Heart className={`w-4 h-4 stroke-[3] ${hasLiked ? "fill-black" : ""}`} />
-                <span>LIKE ({likes})</span>
-              </button>
-
-              <button
-                onClick={handleCopyLink}
-                className="flex items-center justify-center gap-2 py-3 px-4 bg-[#00F0FF] hover:bg-[#00d5e3] border-3 border-black font-black text-xs sm:text-sm neo-shadow neo-press text-black"
-              >
-                <Share2 className="w-4 h-4 stroke-[3]" />
-                <span>SHARE LINK</span>
-              </button>
-            </div>
           </div>
 
-          {/* Stats Boxes (Neobrutalism Grid) */}
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="bg-[#FF66C4] border-3 border-black p-2.5 text-center neo-shadow-sm">
-              <div className="text-xl font-black">24+</div>
-              <div className="text-[10px] font-black uppercase tracking-wider">PROJECTS</div>
-            </div>
-            <div className="bg-[#FFE600] border-3 border-black p-2.5 text-center neo-shadow-sm">
-              <div className="text-xl font-black">3+ YRS</div>
-              <div className="text-[10px] font-black uppercase tracking-wider">EXP</div>
-            </div>
-            <div className="bg-[#00F0FF] border-3 border-black p-2.5 text-center neo-shadow-sm">
-              <div className="text-xl font-black">100%</div>
-              <div className="text-[10px] font-black uppercase tracking-wider">VIBE CODE</div>
-            </div>
-          </div>
-
-          {/* Navigation Tabs */}
-          <div className="grid grid-cols-3 gap-2 border-b-4 border-black pb-4">
-            <button
-              onClick={() => setActiveTab("links")}
-              className={`py-2.5 border-3 border-black font-black text-xs uppercase neo-press ${
-                activeTab === "links" ? `${currentTheme.tabActive} neo-shadow-sm` : "bg-white hover:bg-zinc-100"
-              }`}
-            >
-              주요 링크
-            </button>
-            <button
-              onClick={() => setActiveTab("projects")}
-              className={`py-2.5 border-3 border-black font-black text-xs uppercase neo-press ${
-                activeTab === "projects" ? `${currentTheme.tabActive} neo-shadow-sm` : "bg-white hover:bg-zinc-100"
-              }`}
-            >
-              대표 프로젝트
-            </button>
-            <button
-              onClick={() => setActiveTab("contact")}
-              className={`py-2.5 border-3 border-black font-black text-xs uppercase neo-press ${
-                activeTab === "contact" ? `${currentTheme.tabActive} neo-shadow-sm` : "bg-white hover:bg-zinc-100"
-              }`}
-            >
-              문의하기
-            </button>
-          </div>
-
-          {/* Tab 1: Links */}
-          {activeTab === "links" && (
-            <div className="space-y-3.5">
-              {links.map((item, idx) => (
-                <a
-                  key={idx}
-                  href={item.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group flex items-center justify-between p-4 bg-white hover:bg-[#FFE600] border-3 border-black neo-shadow hover:neo-shadow-lg transition-all neo-press"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="p-2.5 bg-[#FAF8F5] border-2 border-black neo-shadow-sm group-hover:bg-white">
-                      {item.icon}
-                    </div>
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
-                        <span className="font-black text-xs sm:text-sm text-black uppercase">
-                          {item.title}
-                        </span>
-                        {item.tag && (
-                          <span className={`text-[9px] font-black px-1.5 py-0.5 border border-black ${item.tagBg} uppercase`}>
-                            {item.tag}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] font-bold text-zinc-700 mt-0.5">{item.desc}</p>
-                    </div>
-                  </div>
-                  <ArrowUpRight className="w-5 h-5 stroke-[3] text-black group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                </a>
-              ))}
-
-              {/* Tech Stack Pills */}
-              <div className="pt-4 border-t-3 border-black">
-                <div className="flex items-center gap-1.5 font-black text-xs uppercase mb-2.5">
-                  <Code2 className="w-4 h-4 stroke-[3]" />
-                  <span>TECH STACK BADGES</span>
+          {/* Two-Column Machine Body */}
+          <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3">
+            {/* Left 2/3 Content Column */}
+            <div className="md:col-span-2 space-y-3">
+              {/* Official News Panel */}
+              <div className="nintendo-mid-panel p-3 space-y-2">
+                {/* Panel Header */}
+                <div className="nintendo-plate p-1.5 flex items-center justify-between text-[#21242e] font-black text-xs uppercase tracking-wider">
+                  <span className="flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#ecab37]" />
+                    OFFICIAL NEWS & UPDATES
+                  </span>
+                  <span className="text-[10px] text-[#3d4f97]">NINTENDO.COM // 2001</span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {techStack.map((tech, i) => (
-                    <span
-                      key={i}
-                      className="px-2.5 py-1 bg-[#FAF8F5] border-2 border-black font-black text-[11px] uppercase neo-shadow-sm hover:bg-[#00F0FF] transition-colors"
+
+                {/* News List Rows */}
+                <div className="space-y-1.5">
+                  {newsItems.map((news, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-[#dedede] border border-[#a6b7e5] p-2.5 flex items-center justify-between hover:bg-white transition-colors"
                     >
-                      {tech}
-                    </span>
+                      <div className="flex items-center gap-2.5">
+                        <span className="bg-[#ecab37] text-[#21242e] text-[9px] font-black px-1.5 py-0.5 uppercase">
+                          {news.category}
+                        </span>
+                        <div>
+                          <a href="#" className="text-xs font-bold text-[#3d4f97] hover:underline block">
+                            {news.title}
+                          </a>
+                          <span className="text-[10px] text-zinc-500 font-bold">{news.date}</span>
+                        </div>
+                      </div>
+
+                      {/* Chevron Chip */}
+                      <div className="w-5 h-5 bg-[#f68d1f] text-white flex items-center justify-center font-black text-xs">
+                        <ChevronRight className="w-3.5 h-3.5 stroke-[3]" />
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
-            </div>
-          )}
 
-          {/* Tab 2: Projects */}
-          {activeTab === "projects" && (
-            <div className="space-y-4">
-              {projects.map((proj, idx) => (
-                <div key={idx} className="border-3 border-black neo-shadow bg-white">
-                  {/* Card Titlebar */}
-                  <div className={`${proj.bg} border-b-3 border-black px-3.5 py-2 font-black text-xs flex justify-between items-center uppercase`}>
-                    <div className="flex items-center gap-1.5">
-                      <Layers className="w-4 h-4 stroke-[3]" />
-                      <span>{proj.name}</span>
-                    </div>
-                    <div className="flex items-center gap-1 bg-black text-white px-2 py-0.5 text-[10px]">
-                      <Star className="w-3 h-3 fill-yellow-400 stroke-none" />
-                      <span>{proj.stars}</span>
-                    </div>
-                  </div>
-                  {/* Card Body */}
-                  <div className="p-4 space-y-3">
-                    <p className="font-bold text-xs sm:text-sm text-black leading-relaxed">
-                      {proj.desc}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {proj.tech.map((t, i) => (
-                        <span
-                          key={i}
-                          className="px-2 py-0.5 bg-[#FAF8F5] border border-black font-black text-[10px] uppercase"
-                        >
-                          {t}
+              {/* Featured Systems & Projects Grid */}
+              <div className="nintendo-mid-panel p-3 space-y-2">
+                <div className="nintendo-plate p-1.5 text-[#21242e] font-black text-xs uppercase tracking-wider">
+                  FEATURED HARDWARE & PROJECTS
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {projectTiles.map((tile, i) => (
+                    <div
+                      key={i}
+                      className="nintendo-plate bg-[#8ba1d4] p-3 space-y-2 hover:brightness-105 transition-all"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="p-1.5 bg-[#dedede] border border-[#21242e]">
+                          {tile.icon}
+                        </div>
+                        <span className="bg-[#ecab37] text-[#21242e] font-black text-[9px] px-1.5 py-0.5 uppercase">
+                          {tile.tag}
                         </span>
-                      ))}
+                      </div>
+
+                      <div>
+                        <h3 className="font-black text-xs text-[#21242e] uppercase">{tile.name}</h3>
+                        <p className="text-[11px] font-bold text-[#3d4f97] leading-snug mt-0.5">
+                          {tile.desc}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[10px] font-black text-[#21242e] pt-1 border-t border-[#3d4f97]">
+                        <span className="flex items-center gap-1 text-[#e48600]">
+                          <Star className="w-3 h-3 fill-[#ecab37] stroke-none" /> {tile.stars}
+                        </span>
+                        <span className="text-[#3d4f97] hover:underline cursor-pointer">READ MORE ➔</span>
+                      </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
 
-          {/* Tab 3: Contact Form */}
-          {activeTab === "contact" && (
-            <div className="space-y-4">
-              {messageSent ? (
-                <div className="p-6 text-center bg-[#A3E635] border-3 border-black neo-shadow font-black text-black">
-                  <Check className="w-10 h-10 mx-auto mb-2 stroke-[3]" />
-                  <p className="text-base uppercase">MESSAGE SENT SUCCESSFULLY!</p>
-                  <p className="text-xs font-bold mt-1">확인 후 24시간 이내로 연락드리겠습니다.</p>
+              {/* Player's Poll Panel */}
+              <div className="nintendo-mid-panel p-3 space-y-2">
+                <div className="nintendo-plate p-1.5 text-[#21242e] font-black text-xs uppercase tracking-wider">
+                  PLAYER&apos;S POLL // VOTE NOW
                 </div>
-              ) : (
-                <form onSubmit={handleSendMessage} className="space-y-3.5">
-                  <div>
-                    <label className="block font-black text-xs uppercase mb-1">YOUR NAME / EMAIL</label>
-                    <input
-                      type="text"
-                      placeholder="홍길동 (your@email.com)"
-                      value={contactName}
-                      onChange={(e) => setContactName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border-3 border-black font-bold text-xs sm:text-sm text-black placeholder-zinc-500 focus:bg-white focus:outline-none focus:ring-0 neo-shadow-sm"
-                      required
-                    />
+
+                <div className="p-2 space-y-2">
+                  <p className="text-xs font-bold text-[#21242e]">
+                    Q: What is your favorite tech stack component in Yurim&apos;s builds?
+                  </p>
+
+                  <div className="space-y-1.5 text-xs font-bold text-[#21242e]">
+                    {[
+                      { id: "next16", label: "Next.js 16 App Router & Turbopack" },
+                      { id: "tailwind", label: "Tailwind CSS & Vintage Hardware UI" },
+                      { id: "typescript", label: "TypeScript Strict Type Safety" },
+                      { id: "aivibe", label: "AI & Vibe Coding Execution" },
+                    ].map((opt) => (
+                      <label key={opt.id} className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="poll"
+                          checked={activePoll === opt.id}
+                          onChange={() => setActivePoll(opt.id)}
+                          className="accent-[#f68d1f]"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    ))}
                   </div>
-                  <div>
-                    <label className="block font-black text-xs uppercase mb-1">MESSAGE</label>
-                    <textarea
-                      rows={3}
-                      placeholder="프로젝트 의뢰나 대화 나누고 싶은 이야기를 적어주세요."
-                      value={contactMessage}
-                      onChange={(e) => setContactMessage(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border-3 border-black font-bold text-xs sm:text-sm text-black placeholder-zinc-500 focus:bg-white focus:outline-none focus:ring-0 neo-shadow-sm resize-none"
-                      required
-                    />
-                  </div>
+
+                  {pollVoted ? (
+                    <div className="p-2 bg-[#ecab37] text-[#21242e] font-black text-xs text-center border border-[#21242e]">
+                      THANK YOU FOR VOTING! YOUR POLL RESPONSE WAS SAVED. ★
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setPollVoted(true)}
+                      className="nintendo-btn-signal px-4 py-1.5 text-xs font-black uppercase"
+                    >
+                      SUBMIT VOTE
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Right 1/3 Action Rail */}
+            <div className="space-y-3">
+              {/* Carbon Command Action Buttons */}
+              <div className="space-y-1.5">
+                {[
+                  { label: "MEMBER LOGIN", icon: <Lock className="w-3.5 h-3.5" /> },
+                  { label: "SUBSCRIBE NSIDER", icon: <Mail className="w-3.5 h-3.5" /> },
+                  { label: "GET NEWSLETTER", icon: <Sparkles className="w-3.5 h-3.5 text-[#ecab37]" /> },
+                  { label: "TECHNICAL HELP", icon: <HelpCircle className="w-3.5 h-3.5" /> },
+                ].map((btn, i) => (
                   <button
-                    type="submit"
-                    className={`w-full py-3.5 ${currentTheme.buttonBg} border-3 border-black font-black text-sm uppercase text-black neo-shadow neo-press flex items-center justify-center gap-2`}
+                    key={i}
+                    className="nintendo-btn-carbon w-full py-2 px-3 text-xs font-black uppercase flex items-center justify-between"
                   >
-                    <Send className="w-4 h-4 stroke-[3]" />
-                    <span>SEND MESSAGE</span>
+                    <span className="flex items-center gap-2">{btn.icon} {btn.label}</span>
+                    <span>➔</span>
                   </button>
-                </form>
-              )}
-            </div>
-          )}
+                ))}
+              </div>
 
-          {/* Footer Banner */}
-          <div className="bg-[#FF66C4] border-3 border-black p-2.5 text-center neo-shadow-sm font-black text-xs uppercase tracking-wider text-black">
-            © 2026 KIM YURIM // CRAFTED WITH NEXT.JS & NEOBRUTALISM
+              {/* What Is Card */}
+              <div className="bg-white border-2 border-[#3d4f97] p-3 space-y-2">
+                <div className="bg-[#ecab37] text-[#21242e] font-black text-[11px] px-2 py-0.5 uppercase tracking-wider">
+                  WHAT IS — GAME FINDER
+                </div>
+                <p className="text-[11px] font-bold text-[#21242e] leading-relaxed">
+                  Looking for Yurim&apos;s latest web repositories or game hardware ports? Use our Code Bank tool to search over 24+ projects.
+                </p>
+              </div>
+
+              {/* Promo Card (Game Boy Advance / Vibe) */}
+              <div className="bg-[#acace7] border-2 border-[#3d4f97] p-3 space-y-2">
+                <div className="bg-[#21242e] text-[#f68d1f] font-black text-[10px] px-2 py-0.5 uppercase">
+                  PROMO // HARDWARE
+                </div>
+                <h4 className="nintendo-boxart-text font-black text-sm uppercase">
+                  GAME BOY ADVANCE
+                </h4>
+                <p className="text-[11px] font-bold text-[#21242e]">
+                  32-Bit portable gaming power in the palm of your hand!
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer Bar */}
+          <div className="mt-4 nintendo-carbon p-4 border-t-2 border-[#0d0f14] flex flex-col sm:flex-row items-center justify-between gap-3 text-white text-[10px] font-bold">
+            <div>
+              <p>© 1997–2001 NINTENDO OF AMERICA INC. · KIM YURIM PROFILE</p>
+              <p className="text-[#9fbee7] mt-0.5">All rights reserved. Styled after Nintendo.com circa 2001 specification.</p>
+            </div>
+
+            {/* ESRB Privacy Badge */}
+            <div className="bg-[#ecab37] text-[#21242e] border border-[#ffffff] px-2.5 py-1 text-center font-black">
+              <div>ESRB</div>
+              <div className="text-[8px]">PRIVACY CERTIFIED</div>
+            </div>
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

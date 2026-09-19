@@ -1,39 +1,120 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fdfbf7;
-  --foreground: #000000;
+  --canvas: #7a8aba;
+  --periwinkle: #8ba1d4;
+  --sky: #9fbee7;
+  --lavender: #acace7;
+  --ice: #c0d5e6;
+  --chrome-indigo: #3d4f97;
+  --muted-indigo: #60619c;
+  --platinum: #dedede;
+  --surface: #ffffff;
+  --carbon: #21242e;
+  --primary: #e60012;
+  --signal: #f68d1f;
+  --amber: #ecab37;
+  --nav-gold: #e48600;
+  --systems-teal: #206479;
+  --games-red: #a7282b;
 }
 
 body {
-  background-color: #fdfbf7;
-  color: #000000;
-  font-family: var(--font-geist-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #5b6a97;
+  color: #21242e;
+  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 0;
 }
 
-/* Custom Neobrutalism Shadows */
-.neo-shadow-sm {
-  box-shadow: 3px 3px 0px 0px #000000;
+/* Carbon Slab with Halftone Speaker-Grille Matrix */
+.nintendo-carbon {
+  background-color: #21242e;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+  background-size: 4px 4px;
 }
 
-.neo-shadow {
-  box-shadow: 5px 5px 0px 0px #000000;
+/* Beveled Raised Metal Plate */
+.nintendo-plate {
+  background-color: #7a8aba;
+  border-top: 2px solid #a6b7e5;
+  border-left: 2px solid #a6b7e5;
+  border-right: 2px solid #3d4f97;
+  border-bottom: 2px solid #3d4f97;
 }
 
-.neo-shadow-lg {
-  box-shadow: 8px 8px 0px 0px #000000;
+/* Periwinkle Raised Mid-Panel */
+.nintendo-mid-panel {
+  background-color: #8ba1d4;
+  border-top: 2px solid #b8c9f5;
+  border-left: 2px solid #b8c9f5;
+  border-right: 2px solid #3d4f97;
+  border-bottom: 2px solid #3d4f97;
 }
 
-.neo-shadow-xl {
-  box-shadow: 12px 12px 0px 0px #000000;
+/* Inset Recessed Surface */
+.nintendo-inset {
+  border-top: 2px solid #3d4f97;
+  border-left: 2px solid #3d4f97;
+  border-right: 2px solid #a6b7e5;
+  border-bottom: 2px solid #a6b7e5;
 }
 
-/* Tactile press effect for buttons */
-.neo-press {
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+/* Beveled Button Highlighting */
+.nintendo-btn-amber {
+  background-color: #ecab37;
+  color: #21242e;
+  border-top: 2px solid #ffd673;
+  border-left: 2px solid #ffd673;
+  border-right: 2px solid #a37218;
+  border-bottom: 2px solid #a37218;
+}
+.nintendo-btn-amber:active {
+  background-color: #e48600;
+  border-top: 2px solid #a37218;
+  border-left: 2px solid #a37218;
+  border-right: 2px solid #ffd673;
+  border-bottom: 2px solid #ffd673;
 }
 
-.neo-press:active {
-  transform: translate(3px, 3px) !important;
-  box-shadow: 1px 1px 0px 0px #000000 !important;
+.nintendo-btn-signal {
+  background-color: #f68d1f;
+  color: #ffffff;
+  border-top: 2px solid #ffb566;
+  border-left: 2px solid #ffb566;
+  border-right: 2px solid #a85400;
+  border-bottom: 2px solid #a85400;
+}
+.nintendo-btn-signal:active {
+  border-top: 2px solid #a85400;
+  border-left: 2px solid #a85400;
+  border-right: 2px solid #ffb566;
+  border-bottom: 2px solid #ffb566;
+}
+
+.nintendo-btn-carbon {
+  background-color: #21242e;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+  background-size: 4px 4px;
+  color: #ffffff;
+  border-top: 2px solid #484e63;
+  border-left: 2px solid #484e63;
+  border-right: 2px solid #0d0f14;
+  border-bottom: 2px solid #0d0f14;
+}
+
+/* Box-Art Display Typography Outline & Drop Shadow */
+.nintendo-boxart-text {
+  color: #ffffff;
+  text-shadow: 
+    -2px -2px 0 #3d4f97,  
+     2px -2px 0 #3d4f97,
+    -2px  2px 0 #3d4f97,
+     2px  2px 0 #3d4f97,
+     3px  3px 6px rgba(0, 0, 0, 0.7);
+}
+
+/* Chamfer 45-degree Corner Clips */
+.nintendo-chamfer {
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
 }
