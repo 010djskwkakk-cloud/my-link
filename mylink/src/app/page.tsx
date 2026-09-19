@@ -15,17 +15,21 @@ import {
   Send,
   Layers,
   Zap,
+  Star,
+  Terminal,
+  ArrowUpRight,
+  Smile,
 } from "lucide-react";
 
 const GithubIcon = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
     <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
     <path d="M9 18c-4.51 2-5-2-7-2" />
   </svg>
 );
 
 const LinkedinIcon = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
     <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
     <rect width="4" height="12" x="2" y="9" />
     <circle cx="4" cy="4" r="2" />
@@ -33,13 +37,13 @@ const LinkedinIcon = ({ className }: { className?: string }) => (
 );
 
 export default function Home() {
-  const [likes, setLikes] = useState(128);
+  const [likes, setLikes] = useState(342);
   const [hasLiked, setHasLiked] = useState(false);
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<"links" | "projects" | "contact">("links");
-  const [activeTheme, setActiveTheme] = useState<"blue" | "purple" | "emerald">("blue");
+  const [themeMode, setThemeMode] = useState<"yellow" | "pink" | "cyan">("yellow");
 
-  // Contact form state
+  // Form states
   const [contactName, setContactName] = useState("");
   const [contactMessage, setContactMessage] = useState("");
   const [messageSent, setMessageSent] = useState(false);
@@ -73,81 +77,92 @@ export default function Home() {
     }, 3000);
   };
 
-  // Dynamic Theme Gradients
-  const themeGradients = {
-    blue: {
-      bg: "from-blue-600/20 via-indigo-600/10 to-transparent",
-      avatar: "from-blue-500 via-indigo-500 to-cyan-400",
-      accent: "text-blue-500 dark:text-blue-400",
-      badge: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-      button: "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/25",
+  // Neobrutalism theme config
+  const themes = {
+    yellow: {
+      accentBg: "bg-[#FFE600]",
+      accentText: "text-black",
+      cardBorder: "border-black",
+      badgeBg: "bg-[#FF66C4]",
+      tabActive: "bg-[#FFE600]",
+      buttonBg: "bg-[#FFE600] hover:bg-[#ebd300]",
     },
-    purple: {
-      bg: "from-purple-600/20 via-pink-600/10 to-transparent",
-      avatar: "from-purple-500 via-pink-500 to-rose-400",
-      accent: "text-purple-500 dark:text-purple-400",
-      badge: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
-      button: "bg-purple-600 hover:bg-purple-700 text-white shadow-purple-500/25",
+    pink: {
+      accentBg: "bg-[#FF66C4]",
+      accentText: "text-black",
+      cardBorder: "border-black",
+      badgeBg: "bg-[#00F0FF]",
+      tabActive: "bg-[#FF66C4]",
+      buttonBg: "bg-[#FF66C4] hover:bg-[#f04eb4]",
     },
-    emerald: {
-      bg: "from-emerald-600/20 via-teal-600/10 to-transparent",
-      avatar: "from-emerald-500 via-teal-500 to-cyan-400",
-      accent: "text-emerald-500 dark:text-emerald-400",
-      badge: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-      button: "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/25",
+    cyan: {
+      accentBg: "bg-[#00F0FF]",
+      accentText: "text-black",
+      cardBorder: "border-black",
+      badgeBg: "bg-[#FFE600]",
+      tabActive: "bg-[#00F0FF]",
+      buttonBg: "bg-[#00F0FF] hover:bg-[#00d5e3]",
     },
   };
 
-  const theme = themeGradients[activeTheme];
+  const currentTheme = themes[themeMode];
 
   const links = [
     {
       title: "공식 포트폴리오 웹사이트",
-      desc: "프로젝트 상세 및 작업물 둘러보기",
-      icon: <Globe className="w-5 h-5 text-blue-500" />,
+      desc: "인터랙티브 웹 프로젝트 및 상세 작업물",
+      icon: <Globe className="w-6 h-6 text-black" />,
       url: "#",
-      tag: "Featured",
+      tag: "MUST SEE ★",
+      tagBg: "bg-[#FF66C4]",
     },
     {
       title: "GitHub 프로필",
-      desc: "소스 코드 및 개인 토이 프로젝트",
-      icon: <GithubIcon className="w-5 h-5 text-zinc-100" />,
+      desc: "오픈소스 기여 및 최신 리포지토리",
+      icon: <GithubIcon className="w-6 h-6 text-black" />,
       url: "https://github.com",
       tag: "@yurim-dev",
+      tagBg: "bg-[#00F0FF]",
     },
     {
-      title: "개발 블로그 (Velog)",
-      desc: "기술 회고 및 웹 프론트엔드 학습 기록",
-      icon: <BookOpen className="w-5 h-5 text-emerald-500" />,
+      title: "기술 블로그 (Velog)",
+      desc: "프론트엔드 성능 최적화 & 회고 기록",
+      icon: <BookOpen className="w-6 h-6 text-black" />,
       url: "https://velog.io",
-      tag: "Weekly Posts",
+      tag: "WEEKLY",
+      tagBg: "bg-[#A3E635]",
     },
     {
       title: "LinkedIn 프로필",
-      desc: "경력 사항 및 커리어 네트워크",
-      icon: <LinkedinIcon className="w-5 h-5 text-blue-400" />,
+      desc: "경력 네트워킹 및 비즈니스 연락",
+      icon: <LinkedinIcon className="w-6 h-6 text-black" />,
       url: "https://linkedin.com",
+      tag: "CONNECT",
+      tagBg: "bg-[#FFE600]",
     },
   ];
 
   const projects = [
     {
-      name: "MyLink Profile Service",
-      desc: "Next.js 16과 Tailwind CSS로 구현한 초고속 링크인바이오 서비스",
-      tech: ["Next.js", "React", "Tailwind CSS", "TypeScript"],
-      stars: "142",
+      name: "MYLINK.EXE",
+      desc: "Next.js 16 + Neobrutalism 스타일의 초고속 퍼스널 브랜딩 프로필",
+      tech: ["Next.js 16", "Tailwind CSS", "TypeScript"],
+      stars: "284",
+      bg: "bg-[#FFE600]",
     },
     {
-      name: "AI Code Assistant Hub",
-      desc: "개발 생산성을 향상시키는 AI 프롬프트 파이프라인 관리 도구",
-      tech: ["React", "Node.js", "OpenAI API", "Tailwind"],
-      stars: "89",
+      name: "VIBE CODE ASSISTANT",
+      desc: "개발자의 반복 업무를 자동화하는 AI 파이프라인 대시보드",
+      tech: ["React 19", "Node.js", "OpenAI API"],
+      stars: "192",
+      bg: "bg-[#00F0FF]",
     },
     {
-      name: "Vibe UI Kit",
-      desc: "감각적인 인터랙션과 다크모드를 지원하는 컴포넌트 라이브러리",
-      tech: ["TypeScript", "Radix UI", "CSS Modules"],
-      stars: "215",
+      name: "NEO UI KIT",
+      desc: "강렬한 대비와 입체적인 그림자를 제공하는 리액트 컴포넌트 팩",
+      tech: ["React", "CSS Modules", "Storybook"],
+      stars: "450",
+      bg: "bg-[#FF66C4]",
     },
   ];
 
@@ -161,219 +176,226 @@ export default function Home() {
   ];
 
   return (
-    <main className="relative min-h-screen w-full bg-zinc-950 text-zinc-100 flex flex-col items-center justify-start py-8 px-4 sm:px-6 overflow-hidden">
-      {/* Background Ambient Glowing Orbs */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div
-          className={`absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-gradient-to-b ${theme.bg} rounded-full blur-3xl opacity-70 transition-all duration-700`}
-        />
-        <div className="absolute top-1/3 -right-20 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-10 -left-20 w-80 h-80 bg-pink-500/10 rounded-full blur-3xl" />
-      </div>
-
+    <main className="min-h-screen w-full bg-[#FAF8F5] bg-[radial-gradient(#000000_1.5px,transparent_1.5px)] [background-size:24px_24px] text-black flex flex-col items-center justify-start py-8 sm:py-12 px-4 selection:bg-[#FFE600] selection:text-black">
       {/* Floating Toast Notification */}
       {copied && (
-        <div className="fixed top-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-500/90 text-white font-medium text-sm shadow-lg shadow-emerald-500/20 backdrop-blur-md transition-all animate-bounce">
-          <Check className="w-4 h-4" />
-          <span>프로필 링크가 복사되었습니다!</span>
+        <div className="fixed top-6 z-50 flex items-center gap-2.5 px-6 py-3 bg-[#A3E635] text-black border-4 border-black neo-shadow-lg font-black text-sm animate-bounce">
+          <Check className="w-5 h-5 stroke-[3]" />
+          <span>프로필 링크가 복사되었습니다! 🚀</span>
         </div>
       )}
 
-      {/* Main Container Card */}
-      <div className="relative w-full max-w-md z-10">
-        {/* Top Header Card */}
-        <div className="relative rounded-3xl border border-zinc-800/80 bg-zinc-900/60 backdrop-blur-xl p-6 sm:p-8 shadow-2xl shadow-black/50 overflow-hidden">
-          {/* Theme Selector Accent Switches */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-800/60 border border-zinc-700/50 text-xs font-medium text-zinc-300">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-400 animate-pulse" />
-              <span>Vibe Profile</span>
+      {/* Decorative Neobrutalist Floating Stickers */}
+      <div className="hidden lg:block absolute top-12 left-12 bg-[#FF66C4] border-4 border-black neo-shadow p-3 font-black text-xs uppercase -rotate-6 z-0">
+        ⚡ HIGH CONTRAST VIBE
+      </div>
+      <div className="hidden lg:block absolute top-24 right-16 bg-[#00F0FF] border-4 border-black neo-shadow p-3 font-black text-xs uppercase rotate-6 z-0">
+        💻 FRONTEND DEVELOPER
+      </div>
+      <div className="hidden lg:block absolute bottom-20 left-16 bg-[#FFE600] border-4 border-black neo-shadow p-3 font-black text-xs uppercase rotate-12 z-0">
+        🎨 NEOBRUTALISM UI
+      </div>
+
+      {/* Main Window Container */}
+      <div className="relative w-full max-w-lg z-10 space-y-4">
+        {/* Retro OS Header Bar */}
+        <div className="bg-[#FFE600] border-4 border-black neo-shadow p-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-3.5 h-3.5 rounded-full bg-red-500 border-2 border-black" />
+            <div className="w-3.5 h-3.5 rounded-full bg-yellow-400 border-2 border-black" />
+            <div className="w-3.5 h-3.5 rounded-full bg-green-500 border-2 border-black" />
+            <span className="ml-2 font-black text-xs tracking-wider uppercase flex items-center gap-1.5">
+              <Terminal className="w-4 h-4 stroke-[2.5]" />
+              MYLINK.EXE // PORTFOLIO
+            </span>
+          </div>
+          <span className="bg-[#A3E635] text-black border-2 border-black font-black text-[10px] px-2 py-0.5 uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+            ONLINE 🔥
+          </span>
+        </div>
+
+        {/* Main Card Content */}
+        <div className="bg-white border-4 border-black neo-shadow-xl p-6 sm:p-8 space-y-6">
+          {/* Top Controls: Theme Switcher */}
+          <div className="flex items-center justify-between border-b-4 border-black pb-4">
+            <div className="flex items-center gap-1.5 bg-black text-white px-3 py-1 font-black text-xs uppercase">
+              <Sparkles className="w-4 h-4 text-[#FFE600]" />
+              STYLE: NEOBRUTALISM
             </div>
 
-            {/* Color Accent Picker */}
-            <div className="flex items-center gap-2 bg-zinc-800/40 p-1.5 rounded-full border border-zinc-700/40">
+            {/* Theme Accent Pickers */}
+            <div className="flex items-center gap-2">
               <button
-                onClick={() => setActiveTheme("blue")}
-                className={`w-3.5 h-3.5 rounded-full bg-blue-500 transition-all ${
-                  activeTheme === "blue" ? "scale-125 ring-2 ring-blue-400" : "opacity-50 hover:opacity-100"
+                onClick={() => setThemeMode("yellow")}
+                className={`w-6 h-6 rounded-none bg-[#FFE600] border-2 border-black font-black text-[10px] neo-press ${
+                  themeMode === "yellow" ? "ring-2 ring-black scale-110 neo-shadow-sm" : "opacity-60"
                 }`}
-                title="Blue Theme"
-              />
+                title="Neon Yellow"
+              >
+                Y
+              </button>
               <button
-                onClick={() => setActiveTheme("purple")}
-                className={`w-3.5 h-3.5 rounded-full bg-purple-500 transition-all ${
-                  activeTheme === "purple" ? "scale-125 ring-2 ring-purple-400" : "opacity-50 hover:opacity-100"
+                onClick={() => setThemeMode("pink")}
+                className={`w-6 h-6 rounded-none bg-[#FF66C4] border-2 border-black font-black text-[10px] neo-press ${
+                  themeMode === "pink" ? "ring-2 ring-black scale-110 neo-shadow-sm" : "opacity-60"
                 }`}
-                title="Purple Theme"
-              />
+                title="Cyber Pink"
+              >
+                P
+              </button>
               <button
-                onClick={() => setActiveTheme("emerald")}
-                className={`w-3.5 h-3.5 rounded-full bg-emerald-500 transition-all ${
-                  activeTheme === "emerald" ? "scale-125 ring-2 ring-emerald-400" : "opacity-50 hover:opacity-100"
+                onClick={() => setThemeMode("cyan")}
+                className={`w-6 h-6 rounded-none bg-[#00F0FF] border-2 border-black font-black text-[10px] neo-press ${
+                  themeMode === "cyan" ? "ring-2 ring-black scale-110 neo-shadow-sm" : "opacity-60"
                 }`}
-                title="Emerald Theme"
-              />
+                title="Electric Cyan"
+              >
+                C
+              </button>
             </div>
           </div>
 
-          {/* Profile Avatar & Info */}
-          <div className="flex flex-col items-center text-center">
-            {/* Avatar Ring */}
-            <div className="relative group">
-              <div className={`absolute -inset-1 rounded-full bg-gradient-to-tr ${theme.avatar} opacity-75 blur transition duration-300 group-hover:opacity-100`} />
-              <div className="relative w-28 h-28 rounded-full bg-zinc-900 border-2 border-zinc-800 flex items-center justify-center overflow-hidden text-4xl font-extrabold shadow-inner text-white">
-                <span className={`bg-gradient-to-tr ${theme.avatar} bg-clip-text text-transparent`}>
-                  김
-                </span>
+          {/* Profile Header (Avatar + Info) */}
+          <div className="flex flex-col items-center text-center space-y-4">
+            {/* Avatar Box with Sticker Tag */}
+            <div className="relative">
+              {/* Sticker Tag */}
+              <div className="absolute -top-3 -right-6 bg-[#A3E635] text-black border-2 border-black font-black text-[10px] px-2 py-0.5 uppercase neo-shadow-sm rotate-6 z-20">
+                AVAILABLE FOR WORK
               </div>
-              {/* Online / Available Badge */}
-              <div className="absolute bottom-1 right-1 flex items-center justify-center w-6 h-6 rounded-full bg-zinc-900 border-2 border-zinc-800" title="Open to Work">
-                <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping absolute" />
-                <span className="w-3 h-3 rounded-full bg-emerald-500 relative" />
+
+              {/* Main Avatar Square */}
+              <div className={`w-28 h-28 ${currentTheme.accentBg} border-4 border-black neo-shadow-lg flex items-center justify-center font-black text-5xl text-black`}>
+                김
               </div>
             </div>
 
-            {/* User Name & Title */}
-            <h1 className="mt-5 text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center justify-center gap-2">
-              김유림
-              <Award className={`w-5 h-5 ${theme.accent}`} />
-            </h1>
-            <p className={`mt-1 text-sm font-semibold tracking-wide ${theme.accent}`}>
-              Frontend & Vibe Developer
-            </p>
-
-            {/* Status Pill */}
-            <div className={`mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${theme.badge}`}>
-              <Zap className="w-3 h-3" />
-              <span>새로운 아이디어를 코드로 실현합니다</span>
+            {/* User Name & Titles */}
+            <div>
+              <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight flex items-center justify-center gap-2">
+                김유림
+                <Smile className="w-7 h-7 stroke-[2.5] text-black fill-[#FFE600]" />
+              </h1>
+              <div className="mt-2 inline-block bg-[#00F0FF] text-black border-3 border-black font-extrabold px-3.5 py-1 text-xs sm:text-sm neo-shadow-sm -rotate-1 uppercase">
+                Frontend & Vibe Developer 🚀
+              </div>
             </div>
 
-            {/* Bio Description */}
-            <p className="mt-4 text-xs sm:text-sm leading-relaxed text-zinc-400 max-w-xs">
-              AI와 최신 웹 기술을 적극 활용하여 직관적이고 완성도 높은 웹 서비스를 개발합니다. UX와 코드 퀄리티에 빠져있는 개발자입니다.
-            </p>
+            {/* Bio Box */}
+            <div className="w-full bg-[#FAF8F5] border-3 border-black p-4 neo-shadow-sm font-bold text-xs sm:text-sm text-black text-left leading-relaxed">
+              💬 &quot;AI와 최신 웹 기술을 결합하여 직관적이고 완성도 높은 웹 인터페이스를 만듭니다. 거침없는 디자인과 빠른 실행력을 지향합니다.&quot;
+            </div>
 
-            {/* Quick Action Buttons (Like & Share) */}
-            <div className="mt-6 flex items-center gap-3 w-full justify-center">
+            {/* Action Buttons: Like & Share */}
+            <div className="grid grid-cols-2 gap-3 w-full">
               <button
                 onClick={handleLike}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border transition-all text-xs sm:text-sm font-medium ${
-                  hasLiked
-                    ? "bg-rose-500/20 border-rose-500/40 text-rose-400"
-                    : "bg-zinc-800/60 border-zinc-700/60 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+                className={`flex items-center justify-center gap-2 py-3 px-4 border-3 border-black font-black text-xs sm:text-sm neo-shadow neo-press ${
+                  hasLiked ? "bg-[#FF66C4] text-black" : "bg-white hover:bg-zinc-100 text-black"
                 }`}
               >
-                <Heart className={`w-4 h-4 ${hasLiked ? "fill-rose-500 text-rose-500" : ""}`} />
-                <span>{likes}</span>
+                <Heart className={`w-4 h-4 stroke-[3] ${hasLiked ? "fill-black" : ""}`} />
+                <span>LIKE ({likes})</span>
               </button>
 
               <button
                 onClick={handleCopyLink}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-zinc-800/60 border border-zinc-700/60 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-all text-xs sm:text-sm font-medium"
+                className="flex items-center justify-center gap-2 py-3 px-4 bg-[#00F0FF] hover:bg-[#00d5e3] border-3 border-black font-black text-xs sm:text-sm neo-shadow neo-press text-black"
               >
-                <Share2 className="w-4 h-4" />
-                <span>공유하기</span>
+                <Share2 className="w-4 h-4 stroke-[3]" />
+                <span>SHARE LINK</span>
               </button>
             </div>
           </div>
 
-          {/* Key Stats Bar */}
-          <div className="mt-6 grid grid-cols-3 gap-2 py-3 px-4 rounded-2xl bg-zinc-800/40 border border-zinc-700/40 text-center">
-            <div>
-              <div className="text-lg font-bold text-white">24+</div>
-              <div className="text-[10px] text-zinc-400 font-medium">Projects</div>
+          {/* Stats Boxes (Neobrutalism Grid) */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="bg-[#FF66C4] border-3 border-black p-2.5 text-center neo-shadow-sm">
+              <div className="text-xl font-black">24+</div>
+              <div className="text-[10px] font-black uppercase tracking-wider">PROJECTS</div>
             </div>
-            <div className="border-x border-zinc-700/40">
-              <div className="text-lg font-bold text-white">3+ Yrs</div>
-              <div className="text-[10px] text-zinc-400 font-medium">Experience</div>
+            <div className="bg-[#FFE600] border-3 border-black p-2.5 text-center neo-shadow-sm">
+              <div className="text-xl font-black">3+ YRS</div>
+              <div className="text-[10px] font-black uppercase tracking-wider">EXP</div>
             </div>
-            <div>
-              <div className="text-lg font-bold text-white">100%</div>
-              <div className="text-[10px] text-zinc-400 font-medium">Vibe</div>
+            <div className="bg-[#00F0FF] border-3 border-black p-2.5 text-center neo-shadow-sm">
+              <div className="text-xl font-black">100%</div>
+              <div className="text-[10px] font-black uppercase tracking-wider">VIBE CODE</div>
             </div>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="mt-6 flex border-b border-zinc-800">
+          <div className="grid grid-cols-3 gap-2 border-b-4 border-black pb-4">
             <button
               onClick={() => setActiveTab("links")}
-              className={`flex-1 pb-3 text-xs sm:text-sm font-medium transition-all relative ${
-                activeTab === "links" ? "text-white" : "text-zinc-500 hover:text-zinc-300"
+              className={`py-2.5 border-3 border-black font-black text-xs uppercase neo-press ${
+                activeTab === "links" ? `${currentTheme.tabActive} neo-shadow-sm` : "bg-white hover:bg-zinc-100"
               }`}
             >
               주요 링크
-              {activeTab === "links" && (
-                <div className={`absolute bottom-0 left-0 right-0 h-0.5 rounded-full ${theme.button.split(" ")[0]}`} />
-              )}
             </button>
             <button
               onClick={() => setActiveTab("projects")}
-              className={`flex-1 pb-3 text-xs sm:text-sm font-medium transition-all relative ${
-                activeTab === "projects" ? "text-white" : "text-zinc-500 hover:text-zinc-300"
+              className={`py-2.5 border-3 border-black font-black text-xs uppercase neo-press ${
+                activeTab === "projects" ? `${currentTheme.tabActive} neo-shadow-sm` : "bg-white hover:bg-zinc-100"
               }`}
             >
               대표 프로젝트
-              {activeTab === "projects" && (
-                <div className={`absolute bottom-0 left-0 right-0 h-0.5 rounded-full ${theme.button.split(" ")[0]}`} />
-              )}
             </button>
             <button
               onClick={() => setActiveTab("contact")}
-              className={`flex-1 pb-3 text-xs sm:text-sm font-medium transition-all relative ${
-                activeTab === "contact" ? "text-white" : "text-zinc-500 hover:text-zinc-300"
+              className={`py-2.5 border-3 border-black font-black text-xs uppercase neo-press ${
+                activeTab === "contact" ? `${currentTheme.tabActive} neo-shadow-sm` : "bg-white hover:bg-zinc-100"
               }`}
             >
               문의하기
-              {activeTab === "contact" && (
-                <div className={`absolute bottom-0 left-0 right-0 h-0.5 rounded-full ${theme.button.split(" ")[0]}`} />
-              )}
             </button>
           </div>
 
-          {/* Tab Content 1: Links */}
+          {/* Tab 1: Links */}
           {activeTab === "links" && (
-            <div className="mt-5 space-y-3">
+            <div className="space-y-3.5">
               {links.map((item, idx) => (
                 <a
                   key={idx}
                   href={item.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="group flex items-center justify-between p-3.5 rounded-2xl bg-zinc-800/40 hover:bg-zinc-800/80 border border-zinc-800 hover:border-zinc-700 transition-all duration-200"
+                  className="group flex items-center justify-between p-4 bg-white hover:bg-[#FFE600] border-3 border-black neo-shadow hover:neo-shadow-lg transition-all neo-press"
                 >
                   <div className="flex items-center gap-3.5">
-                    <div className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 group-hover:scale-105 transition-transform">
+                    <div className="p-2.5 bg-[#FAF8F5] border-2 border-black neo-shadow-sm group-hover:bg-white">
                       {item.icon}
                     </div>
                     <div className="text-left">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs sm:text-sm font-semibold text-zinc-100 group-hover:text-white">
+                        <span className="font-black text-xs sm:text-sm text-black uppercase">
                           {item.title}
                         </span>
                         {item.tag && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-700/60 text-zinc-300 font-medium">
+                          <span className={`text-[9px] font-black px-1.5 py-0.5 border border-black ${item.tagBg} uppercase`}>
                             {item.tag}
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5">{item.desc}</p>
+                      <p className="text-[11px] font-bold text-zinc-700 mt-0.5">{item.desc}</p>
                     </div>
                   </div>
-                  <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
+                  <ArrowUpRight className="w-5 h-5 stroke-[3] text-black group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                 </a>
               ))}
 
-              {/* Tech Stack Badges */}
-              <div className="pt-4 border-t border-zinc-800/80">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-400 mb-3">
-                  <Code2 className="w-4 h-4" />
-                  <span>주요 사용 기술</span>
+              {/* Tech Stack Pills */}
+              <div className="pt-4 border-t-3 border-black">
+                <div className="flex items-center gap-1.5 font-black text-xs uppercase mb-2.5">
+                  <Code2 className="w-4 h-4 stroke-[3]" />
+                  <span>TECH STACK BADGES</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {techStack.map((tech, i) => (
                     <span
                       key={i}
-                      className="px-2.5 py-1 rounded-lg bg-zinc-800/80 border border-zinc-700/50 text-[11px] font-medium text-zinc-300 hover:text-white transition-colors"
+                      className="px-2.5 py-1 bg-[#FAF8F5] border-2 border-black font-black text-[11px] uppercase neo-shadow-sm hover:bg-[#00F0FF] transition-colors"
                     >
                       {tech}
                     </span>
@@ -383,91 +405,91 @@ export default function Home() {
             </div>
           )}
 
-          {/* Tab Content 2: Projects */}
+          {/* Tab 2: Projects */}
           {activeTab === "projects" && (
-            <div className="mt-5 space-y-3">
+            <div className="space-y-4">
               {projects.map((proj, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-2xl bg-zinc-800/40 border border-zinc-800 hover:border-zinc-700 transition-all"
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
-                      <Layers className={`w-4 h-4 ${theme.accent}`} />
-                      {proj.name}
-                    </h3>
-                    <div className="flex items-center gap-1 text-xs text-yellow-400 font-medium">
-                      ★ {proj.stars}
+                <div key={idx} className="border-3 border-black neo-shadow bg-white">
+                  {/* Card Titlebar */}
+                  <div className={`${proj.bg} border-b-3 border-black px-3.5 py-2 font-black text-xs flex justify-between items-center uppercase`}>
+                    <div className="flex items-center gap-1.5">
+                      <Layers className="w-4 h-4 stroke-[3]" />
+                      <span>{proj.name}</span>
+                    </div>
+                    <div className="flex items-center gap-1 bg-black text-white px-2 py-0.5 text-[10px]">
+                      <Star className="w-3 h-3 fill-yellow-400 stroke-none" />
+                      <span>{proj.stars}</span>
                     </div>
                   </div>
-                  <p className="text-[11px] sm:text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                    {proj.desc}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {proj.tech.map((t, i) => (
-                      <span
-                        key={i}
-                        className="px-2 py-0.5 rounded-md bg-zinc-900 text-[10px] text-zinc-400 border border-zinc-800"
-                      >
-                        {t}
-                      </span>
-                    ))}
+                  {/* Card Body */}
+                  <div className="p-4 space-y-3">
+                    <p className="font-bold text-xs sm:text-sm text-black leading-relaxed">
+                      {proj.desc}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {proj.tech.map((t, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 bg-[#FAF8F5] border border-black font-black text-[10px] uppercase"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Tab Content 3: Contact Form */}
+          {/* Tab 3: Contact Form */}
           {activeTab === "contact" && (
-            <div className="mt-5">
+            <div className="space-y-4">
               {messageSent ? (
-                <div className="p-6 text-center rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                  <Check className="w-8 h-8 mx-auto mb-2 text-emerald-400" />
-                  <p className="text-sm font-semibold">메시지가 성공적으로 전달되었습니다!</p>
-                  <p className="text-xs text-emerald-500/80 mt-1">확인 후 빠르게 연락드리겠습니다.</p>
+                <div className="p-6 text-center bg-[#A3E635] border-3 border-black neo-shadow font-black text-black">
+                  <Check className="w-10 h-10 mx-auto mb-2 stroke-[3]" />
+                  <p className="text-base uppercase">MESSAGE SENT SUCCESSFULLY!</p>
+                  <p className="text-xs font-bold mt-1">확인 후 24시간 이내로 연락드리겠습니다.</p>
                 </div>
               ) : (
                 <form onSubmit={handleSendMessage} className="space-y-3.5">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-400 mb-1">성함 / 이메일</label>
+                    <label className="block font-black text-xs uppercase mb-1">YOUR NAME / EMAIL</label>
                     <input
                       type="text"
                       placeholder="홍길동 (your@email.com)"
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700/80 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+                      className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border-3 border-black font-bold text-xs sm:text-sm text-black placeholder-zinc-500 focus:bg-white focus:outline-none focus:ring-0 neo-shadow-sm"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-400 mb-1">문의 내용</label>
+                    <label className="block font-black text-xs uppercase mb-1">MESSAGE</label>
                     <textarea
                       rows={3}
-                      placeholder="프로젝트 의뢰나 대화 나누고 싶은 주제를 적어주세요."
+                      placeholder="프로젝트 의뢰나 대화 나누고 싶은 이야기를 적어주세요."
                       value={contactMessage}
                       onChange={(e) => setContactMessage(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700/80 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500 resize-none"
+                      className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border-3 border-black font-bold text-xs sm:text-sm text-black placeholder-zinc-500 focus:bg-white focus:outline-none focus:ring-0 neo-shadow-sm resize-none"
                       required
                     />
                   </div>
                   <button
                     type="submit"
-                    className={`w-full py-2.5 rounded-xl font-medium text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-lg ${theme.button}`}
+                    className={`w-full py-3.5 ${currentTheme.buttonBg} border-3 border-black font-black text-sm uppercase text-black neo-shadow neo-press flex items-center justify-center gap-2`}
                   >
-                    <Send className="w-4 h-4" />
-                    <span>메시지 보내기</span>
+                    <Send className="w-4 h-4 stroke-[3]" />
+                    <span>SEND MESSAGE</span>
                   </button>
                 </form>
               )}
             </div>
           )}
 
-          {/* Footer */}
-          <div className="mt-8 pt-4 border-t border-zinc-800/60 text-center">
-            <p className="text-[11px] text-zinc-500">
-              © 2026 <span className="text-zinc-400 font-medium">김유림</span> · Crafted with Next.js & Tailwind
-            </p>
+          {/* Footer Banner */}
+          <div className="bg-[#FF66C4] border-3 border-black p-2.5 text-center neo-shadow-sm font-black text-xs uppercase tracking-wider text-black">
+            © 2026 KIM YURIM // CRAFTED WITH NEXT.JS & NEOBRUTALISM
           </div>
         </div>
       </div>
