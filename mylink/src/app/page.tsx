@@ -21,24 +21,25 @@ export default function Home() {
 
         {/* 역할 태그 */}
         <p className="mt-1 text-sm font-medium text-blue-600 dark:text-blue-400">
-          Vibe Coding Learner
+          Frontend & Vibe Developer
         </p>
 
         {/* 소개글 */}
         <p className="mt-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-          안녕하세요 바이브 코딩을 배우고 있는 대학생입니다.
+          안녕하세요! AI와 최신 웹 기술을 활용해 아이디어를 빠르게 실현하는 개발자 김유림입니다. 
+          더 나은 사용자 경험(UX)과 깔끔한 코드를 위해 지속적으로 성장하고 있습니다.
         </p>
 
         {/* 태그 / 뱃지 */}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-            🎓 대학생
+            💻 웹 개발자
           </span>
           <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-            💻 바이브 코딩
+            🚀 AI & 바이브 코딩
           </span>
           <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-            🚀 학습 중
+            ✨ 문제 해결사
           </span>
         </div>
       </div>
