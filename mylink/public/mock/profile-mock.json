@@ -1,0 +1,151 @@
+{
+  "status": "success",
+  "data": {
+    "id": "usr_98f4a12b-3c4d-4e5f-9a0b-1c2d3e4f5a6b",
+    "username": "alex_creator",
+    "name": "알렉스 | Alex Tech & Lifestyle",
+    "bio": "💻 테크 리뷰어 & 라이프스타일 크리에이터 | 매주 화/목 19시 유튜브 업로드!",
+    "profileImageUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80",
+    "isVerified": true,
+    "category": "Technology & Content Creator",
+    "theme": {
+      "preset": "cyber-dark",
+      "backgroundColor": "#0f172a",
+      "cardBackgroundColor": "#1e293b",
+      "textColor": "#f8fafc",
+      "accentColor": "#6366f1",
+      "buttonStyle": "rounded-lg",
+      "fontFamily": "Inter, sans-serif"
+    },
+    "socialLinks": [
+      {
+        "platform": "youtube",
+        "url": "https://youtube.com/@alex_tech",
+        "icon": "Youtube",
+        "order": 1,
+        "isEnabled": true
+      },
+      {
+        "platform": "instagram",
+        "url": "https://instagram.com/alex_tech_official",
+        "icon": "Instagram",
+        "order": 2,
+        "isEnabled": true
+      },
+      {
+        "platform": "github",
+        "url": "https://github.com/alex-dev",
+        "icon": "Github",
+        "order": 3,
+        "isEnabled": true
+      },
+      {
+        "platform": "twitter",
+        "url": "https://x.com/alex_tech",
+        "icon": "Twitter",
+        "order": 4,
+        "isEnabled": true
+      },
+      {
+        "platform": "email",
+        "url": "mailto:contact@alextech.io",
+        "icon": "Mail",
+        "order": 5,
+        "isEnabled": true
+      }
+    ],
+    "blocks": [
+      {
+        "id": "blk_hdr_001",
+        "type": "HEADER",
+        "title": "📌 최신 추천 콘텐츠 & 이벤트를 확인하세요",
+        "subtitle": null,
+        "url": null,
+        "thumbnailUrl": null,
+        "embedUrl": null,
+        "order": 1,
+        "isEnabled": true,
+        "clickCount": 0
+      },
+      {
+        "id": "blk_vid_001",
+        "type": "VIDEO_EMBED",
+        "title": "🎬 2026 최신 M3 Max 맥북 프로 한 달 사용기! 진짜 살만할까?",
+        "subtitle": "YouTube 실시간 임베드 영상 시청하기",
+        "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "thumbnailUrl": "https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+        "embedUrl": "https://www.youtube.com/embed/dQw4w9WgXcQ",
+        "order": 2,
+        "isEnabled": true,
+        "clickCount": 1420
+      },
+      {
+        "id": "blk_lnk_001",
+        "type": "LINK",
+        "title": "⚡ [특가 할인] 알렉스가 사용하는 데스크셋업 템모음",
+        "subtitle": "쿠폰코드 'ALEX2026' 입력 시 추가 15% 할인",
+        "url": "https://example.com/desk-setup-gear",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=150&auto=format&fit=crop&q=80",
+        "embedUrl": null,
+        "order": 3,
+        "isEnabled": true,
+        "clickCount": 3840
+      },
+      {
+        "id": "blk_hdr_002",
+        "type": "HEADER",
+        "title": "📂 소식지 & 커뮤니티",
+        "subtitle": null,
+        "url": null,
+        "thumbnailUrl": null,
+        "embedUrl": null,
+        "order": 4,
+        "isEnabled": true,
+        "clickCount": 0
+      },
+      {
+        "id": "blk_lnk_002",
+        "type": "LINK",
+        "title": "💌 테크 트렌드 뉴스레터 'Tech Weekly' 무료 구독",
+        "subtitle": "매주 월요일 아침 8시 배달되는 IT 뉴스 요약",
+        "url": "https://newsletter.alextech.io/subscribe",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1563986768609-322da13575f3?w=150&auto=format&fit=crop&q=80",
+        "embedUrl": null,
+        "order": 5,
+        "isEnabled": true,
+        "clickCount": 2190
+      },
+      {
+        "id": "blk_lnk_003",
+        "type": "LINK",
+        "title": "💬 개발자 & 크리에이터 공식 디스코드 서버",
+        "subtitle": "함께 소통하고 정보 나누는 커뮤니티 공간",
+        "url": "https://discord.gg/alex-community",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1614680376593-902f749f7ffc?w=150&auto=format&fit=crop&q=80",
+        "embedUrl": null,
+        "order": 6,
+        "isEnabled": true,
+        "clickCount": 1750
+      },
+      {
+        "id": "blk_lnk_004",
+        "type": "LINK",
+        "title": "📙 [E-Book] 비전공자를 위한 생산성 스택 가이드",
+        "subtitle": "Notion & Raycast & AI 200% 활용법 전자책",
+        "url": "https://example.com/ebook-productivity",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=150&auto=format&fit=crop&q=80",
+        "embedUrl": null,
+        "order": 7,
+        "isEnabled": false,
+        "clickCount": 980
+      }
+    ],
+    "analyticsSummary": {
+      "totalViews": 45200,
+      "totalClicks": 10180,
+      "ctr": 22.52
+    },
+    "createdAt": "2026-01-15T09:00:00Z",
+    "updatedAt": "2026-10-05T11:30:00Z"
+  }
+}
