@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { LinkBlock, BlockType } from "@/types/mylink";
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import {
   Link2,
@@ -17,6 +16,7 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  Check,
 } from "lucide-react";
 
 interface AddLinkModalProps {
@@ -32,6 +32,13 @@ interface QuickPreset {
   title: string;
   subtitle: string;
   url: string;
+  thumbnailUrl?: string;
+}
+
+interface FieldErrors {
+  title?: string;
+  subtitle?: string;
+  url?: string;
   thumbnailUrl?: string;
 }
 
@@ -80,7 +87,11 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
   const [url, setUrl] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [isEnabled, setIsEnabled] = useState(true);
+
+  // Validation States
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (isOpen) {
@@ -91,7 +102,10 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
 
   const resetForm = (selectedType: BlockType) => {
     setErrorMsg(null);
+    setFieldErrors({});
+    setTouched({});
     setIsEnabled(true);
+
     if (selectedType === "LINK") {
       setTitle("새로운 링크 제목");
       setSubtitle("링크에 대한 간단한 설명을 입력해 주세요.");
@@ -122,6 +136,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
     setUrl(preset.url);
     setThumbnailUrl(preset.thumbnailUrl || "");
     setErrorMsg(null);
+    setFieldErrors({});
   };
 
   const handleTypeChange = (newType: BlockType) => {
@@ -140,18 +155,109 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
       if (parsedUrl.hostname.includes("youtu.be")) {
         return `https://www.youtube.com/embed/${parsedUrl.pathname.slice(1)}`;
       }
+      if (parsedUrl.hostname.includes("youtube.com") && parsedUrl.pathname.includes("/shorts/")) {
+        const parts = parsedUrl.pathname.split("/shorts/");
+        return `https://www.youtube.com/embed/${parts[1]}`;
+      }
     } catch {
       return null;
     }
     return null;
   };
 
+  // Field validation rules
+  const validate = (
+    currentType: BlockType,
+    currentTitle: string,
+    currentSubtitle: string,
+    currentUrl: string,
+    currentThumbnailUrl: string
+  ): FieldErrors => {
+    const errors: FieldErrors = {};
+
+    // 1. Title Validation
+    if (currentType !== "DIVIDER") {
+      const trimmedTitle = currentTitle.trim();
+      if (!trimmedTitle) {
+        errors.title = "제목을 입력해 주세요.";
+      } else if (trimmedTitle.length < 2) {
+        errors.title = "제목은 최소 2자 이상 입력해 주세요.";
+      } else if (trimmedTitle.length > 50) {
+        errors.title = "제목은 최대 50자까지 입력 가능합니다.";
+      }
+    }
+
+    // 2. Subtitle Validation
+    if (currentSubtitle.trim().length > 100) {
+      errors.subtitle = "서브 텍스트는 최대 100자까지 입력 가능합니다.";
+    }
+
+    // 3. URL Validation for LINK type
+    if (currentType === "LINK") {
+      let testUrl = currentUrl.trim();
+      if (testUrl && !/^https?:\/\//i.test(testUrl)) {
+        testUrl = `https://${testUrl}`;
+      }
+
+      if (!testUrl || testUrl === "https://") {
+        errors.url = "이동할 URL 주소를 입력해 주세요.";
+      } else {
+        try {
+          const parsed = new URL(testUrl);
+          if (!parsed.hostname || !parsed.hostname.includes(".")) {
+            errors.url = "올바른 도메인 주소(예: https://smartstore.naver.com)를 입력해 주세요.";
+          }
+        } catch {
+          errors.url = "올바른 URL 형식(예: https://example.com)을 입력해 주세요.";
+        }
+      }
+    }
+
+    // 4. URL Validation for VIDEO_EMBED type
+    if (currentType === "VIDEO_EMBED") {
+      let testUrl = currentUrl.trim();
+      if (testUrl && !/^https?:\/\//i.test(testUrl)) {
+        testUrl = `https://${testUrl}`;
+      }
+
+      if (!testUrl || testUrl === "https://") {
+        errors.url = "유튜브 동영상 주소를 입력해 주세요.";
+      } else {
+        const embedUrl = getYouTubeEmbedUrl(testUrl);
+        if (!embedUrl) {
+          errors.url = "올바른 유튜브 영상 주소(예: https://www.youtube.com/watch?v=...)를 입력해 주세요.";
+        }
+      }
+    }
+
+    // 5. Thumbnail URL Validation
+    if (currentType === "LINK" && currentThumbnailUrl.trim()) {
+      const thumb = currentThumbnailUrl.trim();
+      if (!/^https?:\/\//i.test(thumb) && !thumb.startsWith("data:image/")) {
+        errors.thumbnailUrl = "썸네일 주소는 http:// 또는 https:// 로 시작해야 합니다.";
+      }
+    }
+
+    return errors;
+  };
+
+  const handleBlur = (fieldName: string) => {
+    setTouched((prev) => ({ ...prev, [fieldName]: true }));
+    const errors = validate(type, title, subtitle, url, thumbnailUrl);
+    setFieldErrors(errors);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (type !== "DIVIDER" && !title.trim()) {
-      setErrorMsg("제목을 입력해 주세요.");
+    const errors = validate(type, title, subtitle, url, thumbnailUrl);
+    setFieldErrors(errors);
+    setTouched({ title: true, subtitle: true, url: true, thumbnailUrl: true });
+
+    if (Object.keys(errors).length > 0) {
+      const firstErrKey = Object.keys(errors)[0] as keyof FieldErrors;
+      setErrorMsg(errors[firstErrKey] || "입력 양식을 확인해 주세요.");
       return;
     }
 
@@ -160,11 +266,6 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
       if (!/^https?:\/\//i.test(finalUrl)) {
         finalUrl = `https://${finalUrl}`;
       }
-    }
-
-    if (type === "LINK" && (!finalUrl || finalUrl === "https://")) {
-      setErrorMsg("이동할 URL 주소를 올바르게 입력해 주세요.");
-      return;
     }
 
     let embedUrl: string | null = null;
@@ -180,7 +281,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
       url: type === "LINK" || type === "VIDEO_EMBED" ? finalUrl : null,
       thumbnailUrl: type === "LINK" && thumbnailUrl.trim() ? thumbnailUrl.trim() : null,
       embedUrl,
-      order: 0, // Will be positioned at the end in AdminDashboard
+      order: 0,
       isEnabled,
       clickCount: 0,
     };
@@ -188,6 +289,8 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
     onAdd(newBlock);
     onClose();
   };
+
+  const isUrlValid = (type === "LINK" || type === "VIDEO_EMBED") && url.trim().length > 8 && !fieldErrors.url;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -199,10 +302,10 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
         <DialogClose onClick={onClose} />
       </DialogHeader>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <DialogContent className="space-y-4">
           <DialogDescription>
-            프로필 페이지에 노출할 블록 유형을 선택하고 세부 정보를 입력하세요. (로컬 상태 반영)
+            프로필 페이지에 노출할 블록 유형을 선택하고 세부 정보를 입력하세요. (입력 검증 포함)
           </DialogDescription>
 
           {/* Block Type Selection Tabs */}
@@ -278,25 +381,35 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
             </div>
           )}
 
-          {/* Error Banner */}
+          {/* Global Error Banner */}
           {errorMsg && (
-            <div className="bg-rose-950/80 border border-rose-800 text-rose-200 px-3.5 py-2 rounded-xl text-xs flex items-center gap-2">
+            <div className="bg-rose-950/80 border border-rose-800 text-rose-200 px-3.5 py-2.5 rounded-xl text-xs flex items-center gap-2 animate-in fade-in duration-150">
               <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          {/* Form Fields based on Type */}
+          {/* Form Fields with Validation */}
           {type !== "DIVIDER" && (
-            <div className="space-y-3.5 pt-1">
+            <div className="space-y-4 pt-1">
+              {/* Title Field */}
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  제목 <span className="text-rose-400">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-slate-300">
+                    제목 <span className="text-rose-400">*</span>
+                  </label>
+                  <span className={`text-[11px] font-mono ${title.length > 50 ? "text-rose-400 font-bold" : "text-slate-500"}`}>
+                    {title.length} / 50자
+                  </span>
+                </div>
                 <Input
                   type="text"
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (touched.title) setFieldErrors(validate(type, e.target.value, subtitle, url, thumbnailUrl));
+                  }}
+                  onBlur={() => handleBlur("title")}
                   placeholder={
                     type === "LINK"
                       ? "예: 🛍️ 공식 스마트스토어 바로가기"
@@ -304,20 +417,44 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                       ? "예: 🎬 2026 신상 소개 브이로그"
                       : "예: 📌 주요 브랜드 링크"
                   }
-                  required
+                  className={fieldErrors.title && touched.title ? "border-rose-500 ring-2 ring-rose-500/30" : ""}
                 />
+                {fieldErrors.title && touched.title && (
+                  <p className="text-[11px] text-rose-400 flex items-center gap-1 mt-1">
+                    <AlertCircle className="w-3 h-3" />
+                    <span>{fieldErrors.title}</span>
+                  </p>
+                )}
               </div>
 
+              {/* Subtitle Field */}
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">서브 텍스트 (설명)</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-slate-300">서브 텍스트 (설명)</label>
+                  <span className={`text-[11px] font-mono ${subtitle.length > 100 ? "text-rose-400 font-bold" : "text-slate-500"}`}>
+                    {subtitle.length} / 100자
+                  </span>
+                </div>
                 <Input
                   type="text"
                   value={subtitle}
-                  onChange={(e) => setSubtitle(e.target.value)}
+                  onChange={(e) => {
+                    setSubtitle(e.target.value);
+                    if (touched.subtitle) setFieldErrors(validate(type, title, e.target.value, url, thumbnailUrl));
+                  }}
+                  onBlur={() => handleBlur("subtitle")}
                   placeholder="예: 클릭 시 최신 상품 페이지로 이동합니다."
+                  className={fieldErrors.subtitle && touched.subtitle ? "border-rose-500 ring-2 ring-rose-500/30" : ""}
                 />
+                {fieldErrors.subtitle && touched.subtitle && (
+                  <p className="text-[11px] text-rose-400 flex items-center gap-1 mt-1">
+                    <AlertCircle className="w-3 h-3" />
+                    <span>{fieldErrors.subtitle}</span>
+                  </p>
+                )}
               </div>
 
+              {/* URL Field for LINK type */}
               {type === "LINK" && (
                 <>
                   <div>
@@ -327,10 +464,27 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                     <Input
                       type="text"
                       value={url}
-                      onChange={(e) => setUrl(e.target.value)}
+                      onChange={(e) => {
+                        setUrl(e.target.value);
+                        if (touched.url) setFieldErrors(validate(type, title, subtitle, e.target.value, thumbnailUrl));
+                      }}
+                      onBlur={() => handleBlur("url")}
                       placeholder="https://smartstore.naver.com/..."
-                      required
+                      className={fieldErrors.url && touched.url ? "border-rose-500 ring-2 ring-rose-500/30" : ""}
                     />
+                    {fieldErrors.url && touched.url ? (
+                      <p className="text-[11px] text-rose-400 flex items-center gap-1 mt-1">
+                        <AlertCircle className="w-3 h-3" />
+                        <span>{fieldErrors.url}</span>
+                      </p>
+                    ) : (
+                      isUrlValid && (
+                        <p className="text-[11px] text-emerald-400 flex items-center gap-1 mt-1">
+                          <Check className="w-3 h-3" />
+                          <span>유효한 URL 형식입니다.</span>
+                        </p>
+                      )
+                    )}
                   </div>
 
                   <div>
@@ -338,13 +492,25 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                     <Input
                       type="text"
                       value={thumbnailUrl}
-                      onChange={(e) => setThumbnailUrl(e.target.value)}
+                      onChange={(e) => {
+                        setThumbnailUrl(e.target.value);
+                        if (touched.thumbnailUrl) setFieldErrors(validate(type, title, subtitle, url, e.target.value));
+                      }}
+                      onBlur={() => handleBlur("thumbnailUrl")}
                       placeholder="https://images.unsplash.com/..."
+                      className={fieldErrors.thumbnailUrl && touched.thumbnailUrl ? "border-rose-500 ring-2 ring-rose-500/30" : ""}
                     />
+                    {fieldErrors.thumbnailUrl && touched.thumbnailUrl && (
+                      <p className="text-[11px] text-rose-400 flex items-center gap-1 mt-1">
+                        <AlertCircle className="w-3 h-3" />
+                        <span>{fieldErrors.thumbnailUrl}</span>
+                      </p>
+                    )}
                   </div>
                 </>
               )}
 
+              {/* URL Field for VIDEO_EMBED type */}
               {type === "VIDEO_EMBED" && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
@@ -353,13 +519,31 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                   <Input
                     type="text"
                     value={url}
-                    onChange={(e) => setUrl(e.target.value)}
+                    onChange={(e) => {
+                      setUrl(e.target.value);
+                      if (touched.url) setFieldErrors(validate(type, title, subtitle, e.target.value, thumbnailUrl));
+                    }}
+                    onBlur={() => handleBlur("url")}
                     placeholder="https://www.youtube.com/watch?v=..."
-                    required
+                    className={fieldErrors.url && touched.url ? "border-rose-500 ring-2 ring-rose-500/30" : ""}
                   />
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    유튜브 동영상 주소를 입력하면 프로필에 플레이어 형태로 바로 임베드됩니다.
-                  </p>
+                  {fieldErrors.url && touched.url ? (
+                    <p className="text-[11px] text-rose-400 flex items-center gap-1 mt-1">
+                      <AlertCircle className="w-3 h-3" />
+                      <span>{fieldErrors.url}</span>
+                    </p>
+                  ) : (
+                    isUrlValid ? (
+                      <p className="text-[11px] text-emerald-400 flex items-center gap-1 mt-1">
+                        <Check className="w-3 h-3" />
+                        <span>유효한 유튜브 영상 주소입니다.</span>
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        유튜브 동영상 주소를 입력하면 프로필에 플레이어 형태로 바로 임베드됩니다.
+                      </p>
+                    )
+                  )}
                 </div>
               )}
             </div>
