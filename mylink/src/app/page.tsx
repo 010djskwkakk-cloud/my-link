@@ -27,6 +27,7 @@ export default function Home() {
     const updatedProfile = { ...profile, blocks: updatedBlocks };
     setProfile(updatedProfile);
     saveStoredProfile(updatedProfile);
+    setViewMode("dashboard");
   };
 
   if (!isLoaded || !profile) {
