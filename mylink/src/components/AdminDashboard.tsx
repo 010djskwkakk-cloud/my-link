@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { UserProfile, LinkBlock, SocialLink, BlockType, SocialPlatform, ThemeConfig } from "@/types/mylink";
 import { PRESET_THEMES } from "@/lib/themes";
 import PublicProfileView from "./PublicProfileView";
+import AddLinkModal from "./AddLinkModal";
 import { saveStoredProfile, exportStateToJson, importStateFromJson, resetToDefaultData, getStoredState } from "@/lib/storage";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,8 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
   const [profile, setProfile] = useState<UserProfile>(initialProfile);
   const [activeTab, setActiveTab] = useState<"blocks" | "theme" | "analytics" | "backup">("blocks");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [addModalInitialType, setAddModalInitialType] = useState<BlockType>("LINK");
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -55,29 +58,15 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
   };
 
   // --- Block CRUD Operations ---
-  const handleAddBlock = (type: BlockType) => {
-    const newBlock: LinkBlock = {
-      id: `blk_${Date.now()}`,
-      type,
-      title:
-        type === "LINK"
-          ? "새로운 링크 제목"
-          : type === "HEADER"
-          ? "새로운 카테고리 헤더"
-          : type === "VIDEO_EMBED"
-          ? "유튜브 추천 영상"
-          : "구분선",
-      subtitle: type === "LINK" ? "링크에 대한 설명을 입력하세요" : null,
-      url: type === "LINK" ? "https://example.com" : type === "VIDEO_EMBED" ? "https://www.youtube.com/watch?v=dQw4w9WgXcQ" : null,
-      thumbnailUrl: null,
-      embedUrl: type === "VIDEO_EMBED" ? "https://www.youtube.com/embed/dQw4w9WgXcQ" : null,
-      order: profile.blocks.length + 1,
-      isEnabled: true,
-      clickCount: 0,
-    };
-    const updatedBlocks = [...profile.blocks, newBlock];
+  const handleOpenAddModal = (type: BlockType = "LINK") => {
+    setAddModalInitialType(type);
+    setIsAddModalOpen(true);
+  };
+
+  const handleAddBlockFromModal = (newBlock: LinkBlock) => {
+    const updatedBlocks = [...profile.blocks, { ...newBlock, order: profile.blocks.length + 1 }];
     updateProfileState({ ...profile, blocks: updatedBlocks });
-    showToast("새 블록이 추가되었습니다.");
+    showToast(`'${newBlock.title || "새 블록"}'이(가) 추가되었습니다.`);
   };
 
   const handleUpdateBlock = (id: string, fields: Partial<LinkBlock>) => {
@@ -210,8 +199,15 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
 
         <div className="flex items-center gap-2">
           <button
+            onClick={() => handleOpenAddModal("LINK")}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs transition shadow-lg shadow-indigo-600/30 hover:scale-105"
+          >
+            <Plus className="w-4 h-4 stroke-[3]" />
+            <span>+ 신규 링크 추가 (다이얼로그)</span>
+          </button>
+          <button
             onClick={onSwitchToPublicView}
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition shadow-md shadow-indigo-600/20"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition border border-slate-700"
           >
             <Eye className="w-4 h-4" />
             <span className="hidden sm:inline">공개 프로필 보기</span>
@@ -266,6 +262,24 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
           {/* TAB 1: BLOCKS & PROFILE EDITOR */}
           {activeTab === "blocks" && (
             <div className="space-y-6">
+              {/* Prominent Add Link Box at Top of Editor */}
+              <div className="bg-gradient-to-r from-indigo-950 via-slate-900 to-purple-950 border-2 border-indigo-500/50 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+                <div className="flex items-center gap-3 text-center sm:text-left">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-6 h-6 text-indigo-400" />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-base text-white">신규 링크 추가 (다이얼로그)</h3>
+                    <p className="text-xs text-slate-300 mt-0.5">버튼을 클릭하면 다이얼로그 폼이 열려 웹 링크, 유튜브 영상, 헤더를 추가할 수 있습니다.</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleOpenAddModal("LINK")}
+                  className="w-full sm:w-auto py-3 px-5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/40 hover:scale-105 shrink-0"
+                >
+                  <Plus className="w-4.5 h-4.5 stroke-[3]" /> + 신규 링크 추가하기
+                </button>
+              </div>
               {/* Profile Info Form Card */}
               <Card>
                 <CardHeader>
@@ -394,30 +408,38 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
               {/* Add Block Bar */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm text-slate-300">링크 블록 목록 ({profile.blocks.length})</h3>
+                  <h3 className="font-bold text-sm text-slate-300 flex items-center gap-2">
+                    <Link2 className="w-4 h-4 text-indigo-400" /> 링크 블록 목록 ({profile.blocks.length})
+                  </h3>
+                  <button
+                    onClick={() => handleOpenAddModal("LINK")}
+                    className="py-2 px-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow-lg shadow-indigo-600/30"
+                  >
+                    <Plus className="w-4 h-4 stroke-[3]" /> 신규 링크 추가 (다이얼로그)
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <button
-                    onClick={() => handleAddBlock("LINK")}
+                    onClick={() => handleOpenAddModal("LINK")}
                     className="py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition shadow"
                   >
                     <Plus className="w-4 h-4" /> 웹 링크
                   </button>
                   <button
-                    onClick={() => handleAddBlock("VIDEO_EMBED")}
+                    onClick={() => handleOpenAddModal("VIDEO_EMBED")}
                     className="py-2.5 px-3 bg-red-600 hover:bg-red-500 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition shadow"
                   >
                     <Video className="w-4 h-4" /> 유튜브 영상
                   </button>
                   <button
-                    onClick={() => handleAddBlock("HEADER")}
+                    onClick={() => handleOpenAddModal("HEADER")}
                     className="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition border border-slate-700"
                   >
                     <FileText className="w-4 h-4" /> 헤더 타이틀
                   </button>
                   <button
-                    onClick={() => handleAddBlock("DIVIDER")}
+                    onClick={() => handleOpenAddModal("DIVIDER")}
                     className="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition border border-slate-700"
                   >
                     <Minus className="w-4 h-4" /> 구분선
@@ -812,6 +834,14 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
           </div>
         </div>
       </div>
+
+      {/* Add Link Block Dialog Modal */}
+      <AddLinkModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onAdd={handleAddBlockFromModal}
+        initialType={addModalInitialType}
+      />
     </div>
   );
 }
