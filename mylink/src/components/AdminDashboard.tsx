@@ -6,7 +6,7 @@ import { PRESET_THEMES } from "@/lib/themes";
 import PublicProfileView from "./PublicProfileView";
 import AddLinkModal from "./AddLinkModal";
 import { saveStoredProfile, exportStateToJson, importStateFromJson, resetToDefaultData, getStoredState } from "@/lib/storage";
-import { addLinkToFirebase, updateLinkInFirebase, deleteLinkFromFirebase } from "@/lib/firebaseLinks";
+import { addLinkToFirebase, updateLinkInFirebase, deleteLinkFromFirebase, sortByCreatedAtDesc } from "@/lib/firebaseLinks";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +33,7 @@ import {
   Globe,
   Smartphone,
   Cloud,
+  Loader2,
 } from "lucide-react";
 
 interface AdminDashboardProps {
@@ -47,6 +48,16 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [addModalInitialType, setAddModalInitialType] = useState<BlockType>("LINK");
+  const [quickTitle, setQuickTitle] = useState("");
+  const [quickUrl, setQuickUrl] = useState("");
+  const [isQuickAdding, setIsQuickAdding] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [updatingBlockId, setUpdatingBlockId] = useState<string | null>(null);
+
+  // 상위 컴포넌트(Firestore 실시간 변경 등)의 initialProfile 업데이트 반영
+  React.useEffect(() => {
+    setProfile(initialProfile);
+  }, [initialProfile]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -65,8 +76,59 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
     setIsAddModalOpen(true);
   };
 
+  const handleQuickAddLink = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const trimmedTitle = quickTitle.trim();
+    let trimmedUrl = quickUrl.trim();
+
+    if (!trimmedTitle) {
+      showToast("링크 제목을 입력해 주세요.");
+      return;
+    }
+    if (!trimmedUrl) {
+      showToast("이동할 URL 주소를 입력해 주세요.");
+      return;
+    }
+
+    if (!/^https?:\/\//i.test(trimmedUrl)) {
+      trimmedUrl = `https://${trimmedUrl}`;
+    }
+
+    const now = new Date().toISOString();
+    const newBlock: LinkBlock = {
+      id: `blk_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      type: "LINK",
+      title: trimmedTitle,
+      subtitle: null,
+      url: trimmedUrl,
+      thumbnailUrl: null,
+      embedUrl: null,
+      order: profile.blocks.length + 1,
+      isEnabled: true,
+      clickCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    try {
+      setIsQuickAdding(true);
+      await handleAddBlockFromModal(newBlock);
+      setQuickTitle("");
+      setQuickUrl("");
+    } finally {
+      setIsQuickAdding(false);
+    }
+  };
+
   const handleAddBlockFromModal = async (newBlock: LinkBlock) => {
-    const blockWithOrder: LinkBlock = { ...newBlock, order: profile.blocks.length + 1 };
+    setIsSyncing(true);
+    const now = new Date().toISOString();
+    const blockWithOrder: LinkBlock = {
+      ...newBlock,
+      order: profile.blocks.length + 1,
+      createdAt: newBlock.createdAt || now,
+      updatedAt: now,
+    };
 
     // 1. Firebase Firestore (users/anonymous/links)에 저장
     try {
@@ -75,32 +137,47 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
     } catch (error) {
       console.error("Firebase 저장 오류:", error);
       showToast(`Firebase 저장 실패: 로컬에만 반영되었습니다.`);
+    } finally {
+      setTimeout(() => setIsSyncing(false), 500);
     }
 
-    // 2. UI 및 로컬 상태 업데이트
-    const updatedBlocks = [...profile.blocks, blockWithOrder];
+    // 2. UI 및 로컬 상태 업데이트 (createdAt 최신순 정렬 반영)
+    const updatedBlocks = sortByCreatedAtDesc([
+      blockWithOrder,
+      ...profile.blocks.filter((b) => b.id !== blockWithOrder.id),
+    ]);
     updateProfileState({ ...profile, blocks: updatedBlocks });
   };
 
   const handleUpdateBlock = async (id: string, fields: Partial<LinkBlock>) => {
+    setUpdatingBlockId(id);
+    setIsSyncing(true);
     try {
       await updateLinkInFirebase(id, fields);
     } catch (error) {
       console.error("Firebase 업데이트 오류:", error);
+    } finally {
+      setUpdatingBlockId(null);
+      setTimeout(() => setIsSyncing(false), 500);
     }
     const updatedBlocks = profile.blocks.map((b) => (b.id === id ? { ...b, ...fields } : b));
     updateProfileState({ ...profile, blocks: updatedBlocks });
   };
 
   const handleDeleteBlock = async (id: string) => {
+    setUpdatingBlockId(id);
+    setIsSyncing(true);
     try {
       await deleteLinkFromFirebase(id);
+      showToast("블록이 삭제되었습니다.");
     } catch (error) {
       console.error("Firebase 삭제 오류:", error);
+    } finally {
+      setUpdatingBlockId(null);
+      setTimeout(() => setIsSyncing(false), 500);
     }
     const updatedBlocks = profile.blocks.filter((b) => b.id !== id);
     updateProfileState({ ...profile, blocks: updatedBlocks });
-    showToast("블록이 삭제되었습니다.");
   };
 
   const handleMoveBlock = (index: number, direction: "up" | "down") => {
@@ -297,6 +374,15 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
                       <span className="text-[10px] bg-indigo-600/40 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded-full font-mono flex items-center gap-1">
                         <Cloud className="w-3 h-3 text-indigo-400" /> Firebase: users/anonymous/links
                       </span>
+                      {isSyncing ? (
+                        <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full font-mono flex items-center gap-1 animate-pulse">
+                          <Loader2 className="w-3 h-3 animate-spin text-amber-400" /> 동기화 중...
+                        </span>
+                      ) : (
+                        <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-mono flex items-center gap-1">
+                          <Check className="w-3 h-3 text-emerald-400" /> 실시간 최신순 연동
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-300 mt-0.5">추가된 링크는 Firebase(users/anonymous/links)에 실시간으로 저장됩니다.</p>
                   </div>
@@ -473,6 +559,60 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
                     <Minus className="w-4 h-4" /> 구분선
                   </button>
                 </div>
+
+                {/* 빠른 웹 링크 직접 입력 및 저장 폼 */}
+                <form
+                  onSubmit={handleQuickAddLink}
+                  className="bg-slate-900 border-2 border-indigo-500/40 p-3.5 rounded-xl space-y-2.5 shadow-lg"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                      ⚡ 간편 웹 링크 입력 및 즉시 저장
+                    </span>
+                    <span className="text-[10px] text-slate-400">링크 제목과 주소를 적고 저장 버튼을 누르세요</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <div className="sm:col-span-5">
+                      <Input
+                        type="text"
+                        placeholder="링크 제목 (예: 공식 네이버 스마트스토어)"
+                        value={quickTitle}
+                        onChange={(e) => setQuickTitle(e.target.value)}
+                        className="h-9 text-xs bg-slate-950 border-slate-700"
+                      />
+                    </div>
+                    <div className="sm:col-span-5">
+                      <Input
+                        type="text"
+                        placeholder="이동할 URL (예: https://smartstore.naver.com)"
+                        value={quickUrl}
+                        onChange={(e) => setQuickUrl(e.target.value)}
+                        className="h-9 text-xs bg-slate-950 border-slate-700"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <button
+                        type="submit"
+                        disabled={isQuickAdding}
+                        className="w-full h-9 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition shadow shadow-indigo-600/30 cursor-pointer disabled:opacity-50"
+                      >
+                        {isQuickAdding ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>저장 중...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                            <span>저장하기</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </form>
               </div>
 
               {/* Block List Items */}
@@ -490,26 +630,33 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
                         <span className="font-semibold text-xs text-slate-300 truncate max-w-[200px]">
                           {block.title || "제목 없음"}
                         </span>
+                        {updatingBlockId === block.id && (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-amber-400 font-mono bg-amber-950/70 border border-amber-800/70 px-1.5 py-0.5 rounded animate-pulse">
+                            <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
+                            <span>갱신 중...</span>
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleMoveBlock(idx, "up")}
-                          disabled={idx === 0}
+                          disabled={idx === 0 || updatingBlockId === block.id}
                           className="p-1 rounded text-slate-400 hover:text-white disabled:opacity-30"
                         >
                           <ChevronUp className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleMoveBlock(idx, "down")}
-                          disabled={idx === profile.blocks.length - 1}
+                          disabled={idx === profile.blocks.length - 1 || updatingBlockId === block.id}
                           className="p-1 rounded text-slate-400 hover:text-white disabled:opacity-30"
                         >
                           <ChevronDown className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleUpdateBlock(block.id, { isEnabled: !block.isEnabled })}
-                          className={`p-1.5 rounded transition ${
+                          disabled={updatingBlockId === block.id}
+                          className={`p-1.5 rounded transition disabled:opacity-50 ${
                             block.isEnabled ? "text-emerald-400 hover:bg-emerald-950" : "text-slate-500 hover:bg-slate-800"
                           }`}
                         >
@@ -517,7 +664,8 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
                         </button>
                         <button
                           onClick={() => handleDeleteBlock(block.id)}
-                          className="p-1.5 text-rose-400 hover:bg-rose-950 rounded transition"
+                          disabled={updatingBlockId === block.id}
+                          className="p-1.5 text-rose-400 hover:bg-rose-950 rounded transition disabled:opacity-50"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -584,6 +732,22 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
                             />
                           </div>
                         )}
+
+                        {/* 저장 상태 표시 및 확인 버튼 */}
+                        <div className="pt-2 flex items-center justify-between border-t border-slate-800/60 mt-1">
+                          <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-mono">
+                            <Check className="w-3 h-3" />
+                            실시간 자동 저장됨
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => showToast(`'${block.title || "블록"}' 저장 확인되었습니다.`)}
+                            className="px-2.5 py-1 text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md border border-slate-700 flex items-center gap-1 transition cursor-pointer"
+                          >
+                            <Check className="w-3 h-3 text-emerald-400" />
+                            저장 완료
+                          </button>
+                        </div>
                       </CardContent>
                     )}
                   </Card>

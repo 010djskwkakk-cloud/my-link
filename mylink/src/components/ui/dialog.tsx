@@ -77,9 +77,9 @@ export function DialogClose({ onClick }: { onClick: () => void }) {
 }
 
 export function DialogContent({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn("p-6 overflow-y-auto space-y-4", className)}>{children}</div>;
+  return <div className={cn("p-6 overflow-y-auto flex-1 min-h-0 space-y-4", className)}>{children}</div>;
 }
 
 export function DialogFooter({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn("px-6 py-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-end gap-2", className)}>{children}</div>;
+  return <div className={cn("px-6 py-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-end gap-2 shrink-0", className)}>{children}</div>;
 }

@@ -304,16 +304,30 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
-      <DialogHeader>
-        <DialogTitle>
-          <Sparkles className="w-5 h-5 text-indigo-400" />
-          신규 링크 블록 추가
-        </DialogTitle>
-        <DialogClose onClick={() => { if (!isSubmitting) onClose(); }} />
-      </DialogHeader>
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col h-full max-h-[85vh] overflow-hidden">
+        <DialogHeader className="shrink-0 bg-slate-900 border-b border-slate-800/80 px-6 py-3.5 flex items-center justify-between">
+          <DialogTitle className="flex items-center gap-2 text-base font-bold text-white">
+            <Sparkles className="w-5 h-5 text-indigo-400" />
+            신규 링크 블록 추가
+          </DialogTitle>
+          <div className="flex items-center gap-2">
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 h-8 rounded-lg shadow flex items-center gap-1.5 transition"
+            >
+              {isSubmitting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Check className="w-3.5 h-3.5 stroke-[3]" />
+              )}
+              <span>저장하기</span>
+            </Button>
+            <DialogClose onClick={() => { if (!isSubmitting) onClose(); }} />
+          </div>
+        </DialogHeader>
 
-      <form onSubmit={handleSubmit} noValidate>
-        <DialogContent className="space-y-4">
+        <DialogContent className="flex-1 min-h-0 overflow-y-auto space-y-4 p-6">
           <DialogDescription className="flex flex-col gap-1">
             <span>프로필 페이지에 노출할 블록 유형을 선택하고 세부 정보를 입력하세요.</span>
             <span className="text-[11px] text-indigo-400 font-mono bg-indigo-950/60 border border-indigo-800/60 px-2 py-0.5 rounded-md inline-block w-fit">
@@ -474,17 +488,28 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
                       이동 URL 주소 <span className="text-rose-400">*</span>
                     </label>
-                    <Input
-                      type="text"
-                      value={url}
-                      onChange={(e) => {
-                        setUrl(e.target.value);
-                        if (touched.url) setFieldErrors(validate(type, title, subtitle, e.target.value, thumbnailUrl));
-                      }}
-                      onBlur={() => handleBlur("url")}
-                      placeholder="https://smartstore.naver.com/..."
-                      className={fieldErrors.url && touched.url ? "border-rose-500 ring-2 ring-rose-500/30" : ""}
-                    />
+                    <div className="flex gap-2">
+                      <Input
+                        type="text"
+                        value={url}
+                        onChange={(e) => {
+                          setUrl(e.target.value);
+                          if (touched.url) setFieldErrors(validate(type, title, subtitle, e.target.value, thumbnailUrl));
+                        }}
+                        onBlur={() => handleBlur("url")}
+                        placeholder="https://smartstore.naver.com/..."
+                        className={`flex-1 ${fieldErrors.url && touched.url ? "border-rose-500 ring-2 ring-rose-500/30" : ""}`}
+                      />
+                      <Button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 shrink-0 flex items-center gap-1.5 shadow"
+                        title="입력 완료 후 바로 저장"
+                      >
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                        <span>저장</span>
+                      </Button>
+                    </div>
                     {fieldErrors.url && touched.url ? (
                       <p className="text-[11px] text-rose-400 flex items-center gap-1 mt-1">
                         <AlertCircle className="w-3 h-3" />
@@ -494,7 +519,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                       isUrlValid && (
                         <p className="text-[11px] text-emerald-400 flex items-center gap-1 mt-1">
                           <Check className="w-3 h-3" />
-                          <span>유효한 URL 형식입니다.</span>
+                          <span>유효한 URL 형식입니다. 우측의 [저장] 또는 하단 [링크 저장하기]를 눌러 완료하세요.</span>
                         </p>
                       )
                     )}
@@ -529,17 +554,28 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
                     유튜브 / 동영상 주소 (URL) <span className="text-rose-400">*</span>
                   </label>
-                  <Input
-                    type="text"
-                    value={url}
-                    onChange={(e) => {
-                      setUrl(e.target.value);
-                      if (touched.url) setFieldErrors(validate(type, title, subtitle, e.target.value, thumbnailUrl));
-                    }}
-                    onBlur={() => handleBlur("url")}
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className={fieldErrors.url && touched.url ? "border-rose-500 ring-2 ring-rose-500/30" : ""}
-                  />
+                  <div className="flex gap-2">
+                    <Input
+                      type="text"
+                      value={url}
+                      onChange={(e) => {
+                        setUrl(e.target.value);
+                        if (touched.url) setFieldErrors(validate(type, title, subtitle, e.target.value, thumbnailUrl));
+                      }}
+                      onBlur={() => handleBlur("url")}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      className={`flex-1 ${fieldErrors.url && touched.url ? "border-rose-500 ring-2 ring-rose-500/30" : ""}`}
+                    />
+                    <Button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-4 shrink-0 flex items-center gap-1.5 shadow"
+                      title="입력 완료 후 바로 저장"
+                    >
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      <span>저장</span>
+                    </Button>
+                  </div>
                   {fieldErrors.url && touched.url ? (
                     <p className="text-[11px] text-rose-400 flex items-center gap-1 mt-1">
                       <AlertCircle className="w-3 h-3" />
@@ -634,22 +670,31 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
           </div>
         </DialogContent>
 
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting} className="text-xs">
+        <DialogFooter className="shrink-0 bg-slate-950 px-6 py-3.5 border-t border-slate-800 flex items-center justify-between gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="text-xs px-4 py-2 border-slate-700 text-slate-300 hover:text-white"
+          >
             취소
           </Button>
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-md flex items-center gap-1.5 min-w-[120px] justify-center"
+            className="text-xs bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-indigo-600/30 flex items-center gap-2 justify-center cursor-pointer min-w-[150px]"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 <span>저장 중...</span>
               </>
             ) : (
-              <span>+ 블록 추가하기</span>
+              <>
+                <Check className="w-4 h-4 stroke-[3]" />
+                <span>링크 저장하기</span>
+              </>
             )}
           </Button>
         </DialogFooter>

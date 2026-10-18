@@ -38,6 +38,8 @@ export interface LinkBlock {
   order: number;
   isEnabled: boolean;
   clickCount: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface UserProfile {

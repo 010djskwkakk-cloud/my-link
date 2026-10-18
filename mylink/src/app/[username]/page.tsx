@@ -3,36 +3,67 @@
 import React, { useState, useEffect } from "react";
 import { UserProfile } from "@/types/mylink";
 import { getStoredState, recordPageView } from "@/lib/storage";
-import { getLinksFromFirebase } from "@/lib/firebaseLinks";
+import { getLinksFromFirebase, subscribeToLinksFromFirebase } from "@/lib/firebaseLinks";
 import PublicProfileView from "@/components/PublicProfileView";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 
 export default function UserProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   useEffect(() => {
-    async function loadProfile() {
-      const state = getStoredState();
-      recordPageView();
+    const state = getStoredState();
+    recordPageView();
+    setProfile(state.profile);
 
-      try {
-        const firebaseLinks = await getLinksFromFirebase();
+    setIsSyncing(true);
+    const unsubscribe = subscribeToLinksFromFirebase(
+      (firebaseLinks) => {
+        setIsSyncing(true);
         if (firebaseLinks.length > 0) {
-          setProfile({ ...state.profile, blocks: firebaseLinks });
-        } else {
-          setProfile(state.profile);
+          setProfile((prev) => ({
+            ...(prev || state.profile),
+            blocks: firebaseLinks,
+          }));
         }
-      } catch (err) {
-        console.warn("Failed to fetch Firebase links:", err);
-        setProfile(state.profile);
-      } finally {
         setIsLoaded(true);
+        setTimeout(() => setIsSyncing(false), 500);
+      },
+      async (err) => {
+        console.warn("Failed to subscribe to Firebase links:", err);
+        try {
+          const firebaseLinks = await getLinksFromFirebase();
+          if (firebaseLinks.length > 0) {
+            setProfile((prev) => ({
+              ...(prev || state.profile),
+              blocks: firebaseLinks,
+            }));
+          }
+        } finally {
+          setIsLoaded(true);
+          setIsSyncing(false);
+        }
       }
+    );
+
+    if (!unsubscribe) {
+      getLinksFromFirebase()
+        .then((links) => {
+          if (links.length > 0) {
+            setProfile((prev) => ({
+              ...(prev || state.profile),
+              blocks: links,
+            }));
+          }
+        })
+        .finally(() => setIsLoaded(true));
     }
 
-    loadProfile();
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
   if (!isLoaded || !profile) {
@@ -53,7 +84,15 @@ export default function UserProfilePage() {
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>MyLink 홈으로 이동</span>
         </Link>
-        <span className="text-slate-500 font-mono">@{profile.username}</span>
+        <div className="flex items-center gap-2">
+          {isSyncing && (
+            <span className="flex items-center gap-1 text-amber-300 font-mono text-[11px] bg-amber-950/70 border border-amber-800/70 px-2 py-0.5 rounded animate-pulse">
+              <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
+              <span>갱신 중...</span>
+            </span>
+          )}
+          <span className="text-slate-500 font-mono">@{profile.username}</span>
+        </div>
       </div>
 
       <div className="flex-1 flex justify-center">
