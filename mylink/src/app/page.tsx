@@ -3,10 +3,11 @@
 import React, { useState, useEffect } from "react";
 import { UserProfile, LinkBlock } from "@/types/mylink";
 import { getStoredState, recordPageView, saveStoredProfile } from "@/lib/storage";
+import { addLinkToFirebase, getLinksFromFirebase } from "@/lib/firebaseLinks";
 import PublicProfileView from "@/components/PublicProfileView";
 import AdminDashboard from "@/components/AdminDashboard";
 import AddLinkModal from "@/components/AddLinkModal";
-import { Sliders, Eye, Link2, Plus } from "lucide-react";
+import { Sliders, Eye, Link2, Plus, Cloud } from "lucide-react";
 
 export default function Home() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -15,15 +16,44 @@ export default function Home() {
   const [isGlobalAddModalOpen, setIsGlobalAddModalOpen] = useState(false);
 
   useEffect(() => {
-    const state = getStoredState();
-    setProfile(state.profile);
-    recordPageView();
-    setIsLoaded(true);
+    async function initProfileAndLinks() {
+      const state = getStoredState();
+      recordPageView();
+
+      try {
+        // Firebase Firestore (users/anonymous/links)에서 저장된 링크들 조회
+        const firebaseLinks = await getLinksFromFirebase();
+        if (firebaseLinks.length > 0) {
+          const mergedProfile = { ...state.profile, blocks: firebaseLinks };
+          setProfile(mergedProfile);
+          saveStoredProfile(mergedProfile);
+        } else {
+          setProfile(state.profile);
+        }
+      } catch (err) {
+        console.warn("Firebase links load fallback:", err);
+        setProfile(state.profile);
+      } finally {
+        setIsLoaded(true);
+      }
+    }
+
+    initProfileAndLinks();
   }, []);
 
-  const handleAddBlockGlobal = (newBlock: LinkBlock) => {
+  const handleAddBlockGlobal = async (newBlock: LinkBlock) => {
     if (!profile) return;
-    const updatedBlocks = [...profile.blocks, { ...newBlock, order: profile.blocks.length + 1 }];
+    const blockWithOrder: LinkBlock = { ...newBlock, order: profile.blocks.length + 1 };
+
+    // 1. Firebase (users/anonymous/links)에 저장
+    try {
+      await addLinkToFirebase(blockWithOrder);
+    } catch (err) {
+      console.error("Firebase 링크 저장 실패:", err);
+    }
+
+    // 2. 로컬 및 UI 상태 업데이트
+    const updatedBlocks = [...profile.blocks, blockWithOrder];
     const updatedProfile = { ...profile, blocks: updatedBlocks };
     setProfile(updatedProfile);
     saveStoredProfile(updatedProfile);
@@ -50,8 +80,8 @@ export default function Home() {
             <Link2 className="w-4 h-4 stroke-[3]" /> MyLink
           </span>
           <span className="hidden sm:inline text-slate-500">|</span>
-          <span className="hidden sm:inline text-slate-400 text-xs">
-            로컬 스토리지 기반 멀티링크 서비스
+          <span className="hidden sm:inline text-indigo-300 text-xs font-mono bg-indigo-950/70 border border-indigo-800/70 px-2 py-0.5 rounded-md">
+            🔥 Firebase: users/anonymous/links
           </span>
         </div>
 

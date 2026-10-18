@@ -17,12 +17,13 @@ import {
   Eye,
   EyeOff,
   Check,
+  Loader2,
 } from "lucide-react";
 
 interface AddLinkModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (newBlock: LinkBlock) => void;
+  onAdd: (newBlock: LinkBlock) => Promise<void> | void;
   initialType?: BlockType;
 }
 
@@ -87,6 +88,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
   const [url, setUrl] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [isEnabled, setIsEnabled] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Validation States
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -247,7 +249,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
     setFieldErrors(errors);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
@@ -286,26 +288,37 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
       clickCount: 0,
     };
 
-    onAdd(newBlock);
-    onClose();
+    try {
+      setIsSubmitting(true);
+      await onAdd(newBlock);
+      onClose();
+    } catch (error) {
+      console.error("링크 추가 실패:", error);
+      setErrorMsg("Firebase 저장 중 오류가 발생했습니다. 다시 시도해 주세요.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const isUrlValid = (type === "LINK" || type === "VIDEO_EMBED") && url.trim().length > 8 && !fieldErrors.url;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
       <DialogHeader>
         <DialogTitle>
           <Sparkles className="w-5 h-5 text-indigo-400" />
           신규 링크 블록 추가
         </DialogTitle>
-        <DialogClose onClick={onClose} />
+        <DialogClose onClick={() => { if (!isSubmitting) onClose(); }} />
       </DialogHeader>
 
       <form onSubmit={handleSubmit} noValidate>
         <DialogContent className="space-y-4">
-          <DialogDescription>
-            프로필 페이지에 노출할 블록 유형을 선택하고 세부 정보를 입력하세요. (입력 검증 포함)
+          <DialogDescription className="flex flex-col gap-1">
+            <span>프로필 페이지에 노출할 블록 유형을 선택하고 세부 정보를 입력하세요.</span>
+            <span className="text-[11px] text-indigo-400 font-mono bg-indigo-950/60 border border-indigo-800/60 px-2 py-0.5 rounded-md inline-block w-fit">
+              🔥 Firebase 저장 경로: users/anonymous/links
+            </span>
           </DialogDescription>
 
           {/* Block Type Selection Tabs */}
@@ -622,11 +635,22 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
         </DialogContent>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} className="text-xs">
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting} className="text-xs">
             취소
           </Button>
-          <Button type="submit" className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-md">
-            + 블록 추가하기
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-md flex items-center gap-1.5 min-w-[120px] justify-center"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>저장 중...</span>
+              </>
+            ) : (
+              <span>+ 블록 추가하기</span>
+            )}
           </Button>
         </DialogFooter>
       </form>

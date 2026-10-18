@@ -6,6 +6,7 @@ import { PRESET_THEMES } from "@/lib/themes";
 import PublicProfileView from "./PublicProfileView";
 import AddLinkModal from "./AddLinkModal";
 import { saveStoredProfile, exportStateToJson, importStateFromJson, resetToDefaultData, getStoredState } from "@/lib/storage";
+import { addLinkToFirebase, updateLinkInFirebase, deleteLinkFromFirebase } from "@/lib/firebaseLinks";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +32,7 @@ import {
   Check,
   Globe,
   Smartphone,
+  Cloud,
 } from "lucide-react";
 
 interface AdminDashboardProps {
@@ -63,18 +65,39 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
     setIsAddModalOpen(true);
   };
 
-  const handleAddBlockFromModal = (newBlock: LinkBlock) => {
-    const updatedBlocks = [...profile.blocks, { ...newBlock, order: profile.blocks.length + 1 }];
+  const handleAddBlockFromModal = async (newBlock: LinkBlock) => {
+    const blockWithOrder: LinkBlock = { ...newBlock, order: profile.blocks.length + 1 };
+
+    // 1. Firebase Firestore (users/anonymous/links)에 저장
+    try {
+      await addLinkToFirebase(blockWithOrder);
+      showToast(`🔥 Firebase에 '${newBlock.title || "새 블록"}'이(가) 저장되었습니다!`);
+    } catch (error) {
+      console.error("Firebase 저장 오류:", error);
+      showToast(`Firebase 저장 실패: 로컬에만 반영되었습니다.`);
+    }
+
+    // 2. UI 및 로컬 상태 업데이트
+    const updatedBlocks = [...profile.blocks, blockWithOrder];
     updateProfileState({ ...profile, blocks: updatedBlocks });
-    showToast(`'${newBlock.title || "새 블록"}'이(가) 추가되었습니다.`);
   };
 
-  const handleUpdateBlock = (id: string, fields: Partial<LinkBlock>) => {
+  const handleUpdateBlock = async (id: string, fields: Partial<LinkBlock>) => {
+    try {
+      await updateLinkInFirebase(id, fields);
+    } catch (error) {
+      console.error("Firebase 업데이트 오류:", error);
+    }
     const updatedBlocks = profile.blocks.map((b) => (b.id === id ? { ...b, ...fields } : b));
     updateProfileState({ ...profile, blocks: updatedBlocks });
   };
 
-  const handleDeleteBlock = (id: string) => {
+  const handleDeleteBlock = async (id: string) => {
+    try {
+      await deleteLinkFromFirebase(id);
+    } catch (error) {
+      console.error("Firebase 삭제 오류:", error);
+    }
     const updatedBlocks = profile.blocks.filter((b) => b.id !== id);
     updateProfileState({ ...profile, blocks: updatedBlocks });
     showToast("블록이 삭제되었습니다.");
@@ -269,8 +292,13 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
                     <Sparkles className="w-6 h-6 text-indigo-400" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-base text-white">신규 링크 추가 (다이얼로그)</h3>
-                    <p className="text-xs text-slate-300 mt-0.5">버튼을 클릭하면 다이얼로그 폼이 열려 웹 링크, 유튜브 영상, 헤더를 추가할 수 있습니다.</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-extrabold text-base text-white">신규 링크 추가 (다이얼로그)</h3>
+                      <span className="text-[10px] bg-indigo-600/40 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded-full font-mono flex items-center gap-1">
+                        <Cloud className="w-3 h-3 text-indigo-400" /> Firebase: users/anonymous/links
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 mt-0.5">추가된 링크는 Firebase(users/anonymous/links)에 실시간으로 저장됩니다.</p>
                   </div>
                 </div>
                 <button

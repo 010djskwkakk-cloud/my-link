@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { UserProfile } from "@/types/mylink";
 import { getStoredState, recordPageView } from "@/lib/storage";
+import { getLinksFromFirebase } from "@/lib/firebaseLinks";
 import PublicProfileView from "@/components/PublicProfileView";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -12,10 +13,26 @@ export default function UserProfilePage() {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const state = getStoredState();
-    setProfile(state.profile);
-    recordPageView();
-    setIsLoaded(true);
+    async function loadProfile() {
+      const state = getStoredState();
+      recordPageView();
+
+      try {
+        const firebaseLinks = await getLinksFromFirebase();
+        if (firebaseLinks.length > 0) {
+          setProfile({ ...state.profile, blocks: firebaseLinks });
+        } else {
+          setProfile(state.profile);
+        }
+      } catch (err) {
+        console.warn("Failed to fetch Firebase links:", err);
+        setProfile(state.profile);
+      } finally {
+        setIsLoaded(true);
+      }
+    }
+
+    loadProfile();
   }, []);
 
   if (!isLoaded || !profile) {
