@@ -5,8 +5,10 @@ import { UserProfile, LinkBlock, SocialLink, BlockType, SocialPlatform, ThemeCon
 import { PRESET_THEMES } from "@/lib/themes";
 import PublicProfileView from "./PublicProfileView";
 import AddLinkModal from "./AddLinkModal";
+import DeleteConfirmModal from "./DeleteConfirmModal";
+import LinkBlockCard from "./LinkBlockCard";
 import { saveStoredProfile, exportStateToJson, importStateFromJson, resetToDefaultData, getStoredState } from "@/lib/storage";
-import { addLinkToFirebase, updateLinkInFirebase, deleteLinkFromFirebase, sortByCreatedAtDesc } from "@/lib/firebaseLinks";
+import { addLinkToFirebase, updateLinkInFirebase, deleteLinkFromFirebase, getLinksFromFirebase, sortByCreatedAtDesc } from "@/lib/firebaseLinks";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,6 +31,7 @@ import {
   Download,
   Upload,
   RotateCcw,
+  RotateCw,
   Check,
   Globe,
   Smartphone,
@@ -53,6 +56,8 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
   const [isQuickAdding, setIsQuickAdding] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [updatingBlockId, setUpdatingBlockId] = useState<string | null>(null);
+  const [deleteTargetBlock, setDeleteTargetBlock] = useState<LinkBlock | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   // 상위 컴포넌트(Firestore 실시간 변경 등)의 initialProfile 업데이트 반영
   React.useEffect(() => {
@@ -149,35 +154,76 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
     updateProfileState({ ...profile, blocks: updatedBlocks });
   };
 
+  const refreshLinksFromFirebase = async () => {
+    setIsSyncing(true);
+    try {
+      const freshLinks = await getLinksFromFirebase();
+      updateProfileState({ ...profile, blocks: freshLinks });
+      showToast("🔥 Firebase로부터 최신 링크 목록을 갱신했습니다.");
+    } catch (error) {
+      console.error("Firebase 갱신 실패:", error);
+      showToast("Firebase 목록 갱신에 실패했습니다.");
+    } finally {
+      setTimeout(() => setIsSyncing(false), 500);
+    }
+  };
+
   const handleUpdateBlock = async (id: string, fields: Partial<LinkBlock>) => {
     setUpdatingBlockId(id);
     setIsSyncing(true);
     try {
+      // 1. Firebase 업데이트 (users/anonymous/links)
       await updateLinkInFirebase(id, fields);
+      
+      // 2. 갱신형 처리: Firebase에서 최신 목록 다시 불러와서 갱신
+      const freshLinks = await getLinksFromFirebase();
+      if (freshLinks && freshLinks.length > 0) {
+        updateProfileState({ ...profile, blocks: freshLinks });
+      } else {
+        const updatedBlocks = profile.blocks.map((b) => (b.id === id ? { ...b, ...fields } : b));
+        updateProfileState({ ...profile, blocks: updatedBlocks });
+      }
+      showToast("🔥 Firebase에 수정 내용이 저장 및 갱신되었습니다!");
     } catch (error) {
       console.error("Firebase 업데이트 오류:", error);
+      showToast("Firebase 수정 실패: 로컬에만 반영되었습니다.");
+      const updatedBlocks = profile.blocks.map((b) => (b.id === id ? { ...b, ...fields } : b));
+      updateProfileState({ ...profile, blocks: updatedBlocks });
     } finally {
       setUpdatingBlockId(null);
       setTimeout(() => setIsSyncing(false), 500);
     }
-    const updatedBlocks = profile.blocks.map((b) => (b.id === id ? { ...b, ...fields } : b));
-    updateProfileState({ ...profile, blocks: updatedBlocks });
   };
 
-  const handleDeleteBlock = async (id: string) => {
-    setUpdatingBlockId(id);
+  const handleOpenDeleteModal = (block: LinkBlock) => {
+    setDeleteTargetBlock(block);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetBlock) return;
+    const blockId = deleteTargetBlock.id;
+    const blockTitle = deleteTargetBlock.title || "링크";
+
+    setUpdatingBlockId(blockId);
     setIsSyncing(true);
     try {
-      await deleteLinkFromFirebase(id);
-      showToast("블록이 삭제되었습니다.");
+      // 1. Firebase 삭제 (users/anonymous/links)
+      await deleteLinkFromFirebase(blockId);
+
+      // 2. 갱신형 처리: Firebase에서 최신 목록 다시 불러와서 갱신
+      const freshLinks = await getLinksFromFirebase();
+      updateProfileState({ ...profile, blocks: freshLinks });
+      showToast(`🗑️ '${blockTitle}' 삭제 및 Firebase 갱신 완료!`);
     } catch (error) {
       console.error("Firebase 삭제 오류:", error);
+      showToast("Firebase 삭제 실패: 로컬에만 반영되었습니다.");
+      const updatedBlocks = profile.blocks.filter((b) => b.id !== blockId);
+      updateProfileState({ ...profile, blocks: updatedBlocks });
     } finally {
       setUpdatingBlockId(null);
       setTimeout(() => setIsSyncing(false), 500);
     }
-    const updatedBlocks = profile.blocks.filter((b) => b.id !== id);
-    updateProfileState({ ...profile, blocks: updatedBlocks });
   };
 
   const handleMoveBlock = (index: number, direction: "up" | "down") => {
@@ -521,10 +567,22 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
 
               {/* Add Block Bar */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm text-slate-300 flex items-center gap-2">
-                    <Link2 className="w-4 h-4 text-indigo-400" /> 링크 블록 목록 ({profile.blocks.length})
-                  </h3>
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-sm text-slate-300 flex items-center gap-2">
+                      <Link2 className="w-4 h-4 text-indigo-400" /> 링크 블록 목록 ({profile.blocks.length})
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={refreshLinksFromFirebase}
+                      disabled={isSyncing}
+                      className="px-2.5 py-1 text-xs rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                      title="Firebase(users/anonymous/links)에서 최신 데이터 다시 갱신"
+                    >
+                      <RotateCw className={`w-3 h-3 text-indigo-400 ${isSyncing ? "animate-spin" : ""}`} />
+                      <span>목록 갱신</span>
+                    </button>
+                  </div>
                   <button
                     onClick={() => handleOpenAddModal("LINK")}
                     className="py-2 px-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow-lg shadow-indigo-600/30"
@@ -617,141 +675,27 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
 
               {/* Block List Items */}
               <div className="space-y-3">
-                {profile.blocks.map((block, idx) => (
-                  <Card
-                    key={block.id}
-                    className={`transition-all ${block.isEnabled ? "border-slate-800" : "border-slate-800/40 opacity-60"}`}
-                  >
-                    <CardHeader className="p-4 pb-2.5 border-b border-slate-800/80 flex flex-row items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="default" className="uppercase text-[10px]">
-                          {block.type}
-                        </Badge>
-                        <span className="font-semibold text-xs text-slate-300 truncate max-w-[200px]">
-                          {block.title || "제목 없음"}
-                        </span>
-                        {updatingBlockId === block.id && (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-amber-400 font-mono bg-amber-950/70 border border-amber-800/70 px-1.5 py-0.5 rounded animate-pulse">
-                            <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
-                            <span>갱신 중...</span>
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => handleMoveBlock(idx, "up")}
-                          disabled={idx === 0 || updatingBlockId === block.id}
-                          className="p-1 rounded text-slate-400 hover:text-white disabled:opacity-30"
-                        >
-                          <ChevronUp className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleMoveBlock(idx, "down")}
-                          disabled={idx === profile.blocks.length - 1 || updatingBlockId === block.id}
-                          className="p-1 rounded text-slate-400 hover:text-white disabled:opacity-30"
-                        >
-                          <ChevronDown className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleUpdateBlock(block.id, { isEnabled: !block.isEnabled })}
-                          disabled={updatingBlockId === block.id}
-                          className={`p-1.5 rounded transition disabled:opacity-50 ${
-                            block.isEnabled ? "text-emerald-400 hover:bg-emerald-950" : "text-slate-500 hover:bg-slate-800"
-                          }`}
-                        >
-                          {block.isEnabled ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                        </button>
-                        <button
-                          onClick={() => handleDeleteBlock(block.id)}
-                          disabled={updatingBlockId === block.id}
-                          className="p-1.5 text-rose-400 hover:bg-rose-950 rounded transition disabled:opacity-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </CardHeader>
-
-                    {block.type !== "DIVIDER" && (
-                      <CardContent className="p-4 pt-3 space-y-2.5 text-xs">
-                        <div>
-                          <label className="block text-slate-400 mb-1">제목</label>
-                          <Input
-                            type="text"
-                            value={block.title}
-                            onChange={(e) => handleUpdateBlock(block.id, { title: e.target.value })}
-                            className="h-8"
-                          />
-                        </div>
-
-                        {block.type === "LINK" && (
-                          <>
-                            <div>
-                              <label className="block text-slate-400 mb-1">서브 텍스트 (설명)</label>
-                              <Input
-                                type="text"
-                                value={block.subtitle || ""}
-                                onChange={(e) => handleUpdateBlock(block.id, { subtitle: e.target.value })}
-                                className="h-8"
-                              />
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              <div>
-                                <label className="block text-slate-400 mb-1">이동 URL</label>
-                                <Input
-                                  type="text"
-                                  value={block.url || ""}
-                                  onChange={(e) => handleUpdateBlock(block.id, { url: e.target.value })}
-                                  className="h-8"
-                                />
-                              </div>
-
-                              <div>
-                                <label className="block text-slate-400 mb-1">썸네일 이미지 URL</label>
-                                <Input
-                                  type="text"
-                                  value={block.thumbnailUrl || ""}
-                                  onChange={(e) => handleUpdateBlock(block.id, { thumbnailUrl: e.target.value })}
-                                  className="h-8"
-                                />
-                              </div>
-                            </div>
-                          </>
-                        )}
-
-                        {block.type === "VIDEO_EMBED" && (
-                          <div>
-                            <label className="block text-slate-400 mb-1">유튜브 동영상 주소 (URL)</label>
-                            <Input
-                              type="text"
-                              value={block.url || ""}
-                              onChange={(e) => handleUpdateBlock(block.id, { url: e.target.value })}
-                              placeholder="https://www.youtube.com/watch?v=..."
-                              className="h-8"
-                            />
-                          </div>
-                        )}
-
-                        {/* 저장 상태 표시 및 확인 버튼 */}
-                        <div className="pt-2 flex items-center justify-between border-t border-slate-800/60 mt-1">
-                          <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-mono">
-                            <Check className="w-3 h-3" />
-                            실시간 자동 저장됨
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => showToast(`'${block.title || "블록"}' 저장 확인되었습니다.`)}
-                            className="px-2.5 py-1 text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md border border-slate-700 flex items-center gap-1 transition cursor-pointer"
-                          >
-                            <Check className="w-3 h-3 text-emerald-400" />
-                            저장 완료
-                          </button>
-                        </div>
-                      </CardContent>
-                    )}
-                  </Card>
-                ))}
+                {profile.blocks.length === 0 ? (
+                  <div className="text-center py-12 border-2 border-dashed border-slate-800 rounded-2xl p-6 bg-slate-900/30">
+                    <p className="text-slate-400 text-sm font-semibold">등록된 링크 블록이 없습니다.</p>
+                    <p className="text-slate-500 text-xs mt-1">상단의 '+ 신규 링크 추가' 버튼을 눌러 첫 번째 링크를 추가해 보세요.</p>
+                  </div>
+                ) : (
+                  profile.blocks.map((block, idx) => (
+                    <LinkBlockCard
+                      key={block.id}
+                      block={block}
+                      index={idx}
+                      totalBlocks={profile.blocks.length}
+                      isUpdating={updatingBlockId === block.id}
+                      onUpdate={handleUpdateBlock}
+                      onDeleteRequest={handleOpenDeleteModal}
+                      onMoveUp={() => handleMoveBlock(idx, "up")}
+                      onMoveDown={() => handleMoveBlock(idx, "down")}
+                      onToggleEnabled={() => handleUpdateBlock(block.id, { isEnabled: !block.isEnabled })}
+                    />
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -1033,6 +977,17 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
         onClose={() => setIsAddModalOpen(false)}
         onAdd={handleAddBlockFromModal}
         initialType={addModalInitialType}
+      />
+
+      {/* Delete Confirmation Dialog Modal */}
+      <DeleteConfirmModal
+        isOpen={isDeleteModalOpen}
+        linkTitle={deleteTargetBlock?.title || "선택한 링크"}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setDeleteTargetBlock(null);
+        }}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );

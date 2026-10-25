@@ -6,6 +6,12 @@ import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogClose, Dial
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
+  validateLinkFields,
+  getYouTubeEmbedUrl,
+  normalizeUrl,
+  FieldErrors,
+} from "@/lib/validation";
+import {
   Link2,
   Video,
   FileText,
@@ -33,13 +39,6 @@ interface QuickPreset {
   title: string;
   subtitle: string;
   url: string;
-  thumbnailUrl?: string;
-}
-
-interface FieldErrors {
-  title?: string;
-  subtitle?: string;
-  url?: string;
   thumbnailUrl?: string;
 }
 
@@ -146,106 +145,9 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
     resetForm(newType);
   };
 
-  // YouTube embed parser helper
-  const getYouTubeEmbedUrl = (videoUrl: string) => {
-    if (!videoUrl) return null;
-    try {
-      const parsedUrl = new URL(videoUrl);
-      if (parsedUrl.hostname.includes("youtube.com") && parsedUrl.searchParams.get("v")) {
-        return `https://www.youtube.com/embed/${parsedUrl.searchParams.get("v")}`;
-      }
-      if (parsedUrl.hostname.includes("youtu.be")) {
-        return `https://www.youtube.com/embed/${parsedUrl.pathname.slice(1)}`;
-      }
-      if (parsedUrl.hostname.includes("youtube.com") && parsedUrl.pathname.includes("/shorts/")) {
-        const parts = parsedUrl.pathname.split("/shorts/");
-        return `https://www.youtube.com/embed/${parts[1]}`;
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  };
-
-  // Field validation rules
-  const validate = (
-    currentType: BlockType,
-    currentTitle: string,
-    currentSubtitle: string,
-    currentUrl: string,
-    currentThumbnailUrl: string
-  ): FieldErrors => {
-    const errors: FieldErrors = {};
-
-    // 1. Title Validation
-    if (currentType !== "DIVIDER") {
-      const trimmedTitle = currentTitle.trim();
-      if (!trimmedTitle) {
-        errors.title = "제목을 입력해 주세요.";
-      } else if (trimmedTitle.length < 2) {
-        errors.title = "제목은 최소 2자 이상 입력해 주세요.";
-      } else if (trimmedTitle.length > 50) {
-        errors.title = "제목은 최대 50자까지 입력 가능합니다.";
-      }
-    }
-
-    // 2. Subtitle Validation
-    if (currentSubtitle.trim().length > 100) {
-      errors.subtitle = "서브 텍스트는 최대 100자까지 입력 가능합니다.";
-    }
-
-    // 3. URL Validation for LINK type
-    if (currentType === "LINK") {
-      let testUrl = currentUrl.trim();
-      if (testUrl && !/^https?:\/\//i.test(testUrl)) {
-        testUrl = `https://${testUrl}`;
-      }
-
-      if (!testUrl || testUrl === "https://") {
-        errors.url = "이동할 URL 주소를 입력해 주세요.";
-      } else {
-        try {
-          const parsed = new URL(testUrl);
-          if (!parsed.hostname || !parsed.hostname.includes(".")) {
-            errors.url = "올바른 도메인 주소(예: https://smartstore.naver.com)를 입력해 주세요.";
-          }
-        } catch {
-          errors.url = "올바른 URL 형식(예: https://example.com)을 입력해 주세요.";
-        }
-      }
-    }
-
-    // 4. URL Validation for VIDEO_EMBED type
-    if (currentType === "VIDEO_EMBED") {
-      let testUrl = currentUrl.trim();
-      if (testUrl && !/^https?:\/\//i.test(testUrl)) {
-        testUrl = `https://${testUrl}`;
-      }
-
-      if (!testUrl || testUrl === "https://") {
-        errors.url = "유튜브 동영상 주소를 입력해 주세요.";
-      } else {
-        const embedUrl = getYouTubeEmbedUrl(testUrl);
-        if (!embedUrl) {
-          errors.url = "올바른 유튜브 영상 주소(예: https://www.youtube.com/watch?v=...)를 입력해 주세요.";
-        }
-      }
-    }
-
-    // 5. Thumbnail URL Validation
-    if (currentType === "LINK" && currentThumbnailUrl.trim()) {
-      const thumb = currentThumbnailUrl.trim();
-      if (!/^https?:\/\//i.test(thumb) && !thumb.startsWith("data:image/")) {
-        errors.thumbnailUrl = "썸네일 주소는 http:// 또는 https:// 로 시작해야 합니다.";
-      }
-    }
-
-    return errors;
-  };
-
   const handleBlur = (fieldName: string) => {
     setTouched((prev) => ({ ...prev, [fieldName]: true }));
-    const errors = validate(type, title, subtitle, url, thumbnailUrl);
+    const errors = validateLinkFields(type, title, subtitle, url, thumbnailUrl);
     setFieldErrors(errors);
   };
 
@@ -253,7 +155,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
     e.preventDefault();
     setErrorMsg(null);
 
-    const errors = validate(type, title, subtitle, url, thumbnailUrl);
+    const errors = validateLinkFields(type, title, subtitle, url, thumbnailUrl);
     setFieldErrors(errors);
     setTouched({ title: true, subtitle: true, url: true, thumbnailUrl: true });
 
@@ -263,7 +165,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
       return;
     }
 
-    let finalUrl = url.trim();
+    let finalUrl = normalizeUrl(url);
     if ((type === "LINK" || type === "VIDEO_EMBED") && finalUrl) {
       if (!/^https?:\/\//i.test(finalUrl)) {
         finalUrl = `https://${finalUrl}`;
@@ -434,7 +336,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                   value={title}
                   onChange={(e) => {
                     setTitle(e.target.value);
-                    if (touched.title) setFieldErrors(validate(type, e.target.value, subtitle, url, thumbnailUrl));
+                    if (touched.title) setFieldErrors(validateLinkFields(type, e.target.value, subtitle, url, thumbnailUrl));
                   }}
                   onBlur={() => handleBlur("title")}
                   placeholder={
@@ -467,7 +369,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                   value={subtitle}
                   onChange={(e) => {
                     setSubtitle(e.target.value);
-                    if (touched.subtitle) setFieldErrors(validate(type, title, e.target.value, url, thumbnailUrl));
+                    if (touched.subtitle) setFieldErrors(validateLinkFields(type, title, e.target.value, url, thumbnailUrl));
                   }}
                   onBlur={() => handleBlur("subtitle")}
                   placeholder="예: 클릭 시 최신 상품 페이지로 이동합니다."
@@ -494,7 +396,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                         value={url}
                         onChange={(e) => {
                           setUrl(e.target.value);
-                          if (touched.url) setFieldErrors(validate(type, title, subtitle, e.target.value, thumbnailUrl));
+                          if (touched.url) setFieldErrors(validateLinkFields(type, title, subtitle, e.target.value, thumbnailUrl));
                         }}
                         onBlur={() => handleBlur("url")}
                         placeholder="https://smartstore.naver.com/..."
@@ -532,7 +434,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                       value={thumbnailUrl}
                       onChange={(e) => {
                         setThumbnailUrl(e.target.value);
-                        if (touched.thumbnailUrl) setFieldErrors(validate(type, title, subtitle, url, e.target.value));
+                        if (touched.thumbnailUrl) setFieldErrors(validateLinkFields(type, title, subtitle, url, e.target.value));
                       }}
                       onBlur={() => handleBlur("thumbnailUrl")}
                       placeholder="https://images.unsplash.com/..."
@@ -560,7 +462,7 @@ export default function AddLinkModal({ isOpen, onClose, onAdd, initialType = "LI
                       value={url}
                       onChange={(e) => {
                         setUrl(e.target.value);
-                        if (touched.url) setFieldErrors(validate(type, title, subtitle, e.target.value, thumbnailUrl));
+                        if (touched.url) setFieldErrors(validateLinkFields(type, title, subtitle, e.target.value, thumbnailUrl));
                       }}
                       onBlur={() => handleBlur("url")}
                       placeholder="https://www.youtube.com/watch?v=..."

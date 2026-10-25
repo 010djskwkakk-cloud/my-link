@@ -180,7 +180,9 @@ export function subscribeToLinksFromFirebase(
  */
 export async function updateLinkInFirebase(id: string, updates: Partial<LinkBlock>): Promise<void> {
   try {
-    if (!db) return;
+    if (!db) {
+      throw new Error("Firestore instance is not initialized");
+    }
     const linkDocRef = doc(db, "users", "anonymous", "links", id);
     const cleanUpdates: Record<string, any> = {
       ...updates,
@@ -194,6 +196,7 @@ export async function updateLinkInFirebase(id: string, updates: Partial<LinkBloc
     await updateDoc(linkDocRef, cleanUpdates);
   } catch (error) {
     console.error(`Firestore 링크(${id}) 수정 실패:`, error);
+    throw error;
   }
 }
 
@@ -202,10 +205,13 @@ export async function updateLinkInFirebase(id: string, updates: Partial<LinkBloc
  */
 export async function deleteLinkFromFirebase(id: string): Promise<void> {
   try {
-    if (!db) return;
+    if (!db) {
+      throw new Error("Firestore instance is not initialized");
+    }
     const linkDocRef = doc(db, "users", "anonymous", "links", id);
     await deleteDoc(linkDocRef);
   } catch (error) {
     console.error(`Firestore 링크(${id}) 삭제 실패:`, error);
+    throw error;
   }
 }
