@@ -6,6 +6,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { formatDateTime } from "@/lib/utils";
 import {
   validateLinkFields,
   getYouTubeEmbedUrl,
@@ -28,6 +29,7 @@ import {
   Link2,
   FileText,
   Minus,
+  Clock,
 } from "lucide-react";
 
 interface LinkBlockCardProps {
@@ -132,6 +134,7 @@ export default function LinkBlockCard({
       embedUrl = getYouTubeEmbedUrl(finalUrl);
     }
 
+    const now = new Date().toISOString();
     const updates: Partial<LinkBlock> = {
       title: block.type === "DIVIDER" ? "구분선" : editTitle.trim(),
       subtitle: editSubtitle.trim() || null,
@@ -139,6 +142,7 @@ export default function LinkBlockCard({
       thumbnailUrl: block.type === "LINK" && editThumbnailUrl.trim() ? editThumbnailUrl.trim() : null,
       embedUrl,
       isEnabled: editIsEnabled,
+      updatedAt: now,
     };
 
     try {
@@ -344,11 +348,20 @@ export default function LinkBlockCard({
                 </div>
               </div>
 
-              {/* 통계 / 상태 메타 */}
-              <div className="text-right shrink-0">
+              {/* 통계 / 상태 및 수정 시각 메타 */}
+              <div className="flex flex-col items-end gap-1.5 shrink-0">
                 <span className="inline-block text-[11px] text-slate-400 font-mono bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
                   클릭 {block.clickCount || 0}회
                 </span>
+                {(block.updatedAt || block.createdAt) && (
+                  <span
+                    className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-mono bg-slate-950/80 px-2 py-0.5 rounded border border-slate-800"
+                    title={block.updatedAt ? `최종 수정: ${block.updatedAt}` : `생성일: ${block.createdAt}`}
+                  >
+                    <Clock className="w-3 h-3 text-indigo-400 shrink-0" />
+                    <span>수정: {formatDateTime(block.updatedAt || block.createdAt)}</span>
+                  </span>
+                )}
               </div>
             </div>
           )}
@@ -357,11 +370,19 @@ export default function LinkBlockCard({
         /* ================= 2. 인라인 편집 모드 (Inline Edit Mode) ================= */
         <CardContent className="p-3.5 sm:p-5 space-y-4">
           <form onSubmit={handleSaveEdit} noValidate className="space-y-3.5">
-            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
-              <span className="text-xs font-bold text-indigo-400 flex items-center gap-1.5">
-                <Pencil className="w-3.5 h-3.5" />
-                인라인 링크 수정 모드
-              </span>
+            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2 flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-indigo-400 flex items-center gap-1.5">
+                  <Pencil className="w-3.5 h-3.5" />
+                  인라인 링크 수정 모드
+                </span>
+                {(block.updatedAt || block.createdAt) && (
+                  <span className="text-[10px] text-slate-400 font-mono flex items-center gap-1 bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800">
+                    <Clock className="w-2.5 h-2.5 text-indigo-400" />
+                    <span>이전 수정: {formatDateTime(block.updatedAt || block.createdAt)}</span>
+                  </span>
+                )}
+              </div>
               <span className="text-[10px] text-indigo-400/90 font-mono bg-indigo-950/60 border border-indigo-800/60 px-2 py-0.5 rounded">
                 🔥 Firebase: users/anonymous/links
               </span>
