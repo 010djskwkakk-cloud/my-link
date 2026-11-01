@@ -3,46 +3,92 @@
 import React, { useState, useEffect } from "react";
 import { UserProfile, LinkBlock } from "@/types/mylink";
 import { getStoredState, recordPageView, saveStoredProfile } from "@/lib/storage";
-import { addLinkToFirebase, getLinksFromFirebase, subscribeToLinksFromFirebase, sortByCreatedAtDesc } from "@/lib/firebaseLinks";
+import {
+  addLinkToFirebase,
+  getLinksFromFirebase,
+  subscribeToLinksFromFirebase,
+  sortByCreatedAtDesc,
+} from "@/lib/firebaseLinks";
+import { useAuth } from "@/context/AuthContext";
+import Header from "@/components/Header";
+import UserInfoBanner from "@/components/UserInfoBanner";
+import UnauthenticatedNotice from "@/components/UnauthenticatedNotice";
 import PublicProfileView from "@/components/PublicProfileView";
 import AdminDashboard from "@/components/AdminDashboard";
 import AddLinkModal from "@/components/AddLinkModal";
-import { Sliders, Eye, Link2, Plus, Cloud, Loader2, Check } from "lucide-react";
+import PreviewModal from "@/components/PreviewModal";
+import ShareModal from "@/components/ShareModal";
+import { Loader2 } from "lucide-react";
 
 export default function Home() {
+  const { user, loading: authLoading } = useAuth();
+
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [viewMode, setViewMode] = useState<"public" | "dashboard">("public");
+  const [viewMode, setViewMode] = useState<"public" | "dashboard">("dashboard");
   const [isLoaded, setIsLoaded] = useState(false);
   const [isGlobalAddModalOpen, setIsGlobalAddModalOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [showSamplePreview, setShowSamplePreview] = useState(false);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
+  // 1. 초기 로컬 스토리지 로드
   useEffect(() => {
     const state = getStoredState();
     recordPageView();
     setProfile(state.profile);
+    setIsLoaded(true);
+  }, []);
 
-    // 1. Firestore (users/anonymous/links) 실시간 구독 (createdAt 기준 최신순 자동 정렬 및 갱신)
+  // 2. 구글 로그인 사용자 정보 기반 Firestore (users/{user.uid}/links) 실시간 구독
+  useEffect(() => {
+    if (!user) {
+      // 미로그인 시 기존 프로필 유지
+      return;
+    }
+
+    const currentUserId = user.uid;
     setIsSyncing(true);
+
+    // 로그인된 유저의 프로필 정보 반영 (display name은 이메일 앞부분 사용)
+    const displayNameFromEmail = user.email
+      ? user.email.split("@")[0]
+      : user.displayName || "MyLink 유저";
+
+    setProfile((prev) => {
+      const base = prev || getStoredState().profile;
+      const updatedProfile: UserProfile = {
+        ...base,
+        name: displayNameFromEmail,
+        username: user.email ? user.email.split("@")[0] : base.username,
+        profileImageUrl: user.photoURL || base.profileImageUrl,
+      };
+      saveStoredProfile(updatedProfile);
+      return updatedProfile;
+    });
+
+    // Firestore users/{user.uid}/links 구독
     const unsubscribe = subscribeToLinksFromFirebase(
-      (firebaseLinks) => {
+      currentUserId,
+      (firebaseLinks: LinkBlock[]) => {
         setIsSyncing(true);
         setProfile((prev) => {
-          const currentProfile = prev || state.profile;
+          const currentProfile = prev || getStoredState().profile;
+          // Firestore에 데이터가 있으면 해당 데이터를 적용, 없으면 기본값 유지
           const updatedBlocks = firebaseLinks.length > 0 ? firebaseLinks : currentProfile.blocks;
           const mergedProfile = { ...currentProfile, blocks: updatedBlocks };
           saveStoredProfile(mergedProfile);
           return mergedProfile;
         });
-        setIsLoaded(true);
-        setTimeout(() => setIsSyncing(false), 600);
+        setTimeout(() => setIsSyncing(false), 500);
       },
       async (err) => {
-        console.warn("Firebase links subscription fallback:", err);
+        console.warn(`Firestore subscription fallback for users/${currentUserId}/links:`, err);
         try {
-          const firebaseLinks = await getLinksFromFirebase();
+          const firebaseLinks = await getLinksFromFirebase(currentUserId);
           if (firebaseLinks.length > 0) {
             setProfile((prev) => {
-              const currentProfile = prev || state.profile;
+              const currentProfile = prev || getStoredState().profile;
               const merged = { ...currentProfile, blocks: firebaseLinks };
               saveStoredProfile(merged);
               return merged;
@@ -51,19 +97,18 @@ export default function Home() {
         } catch (fetchErr) {
           console.error("Firestore getLinks error:", fetchErr);
         } finally {
-          setIsLoaded(true);
           setIsSyncing(false);
         }
       }
     );
 
-    // 구독 함수가 반환되지 않은 경우(DB 미초기화 등) 수동 조회로 fallback
+    // Fallback: 구독 연결이 안 될 경우 1회 수동 조회
     if (!unsubscribe) {
-      getLinksFromFirebase()
+      getLinksFromFirebase(currentUserId)
         .then((links) => {
           if (links.length > 0) {
             setProfile((prev) => {
-              const current = prev || state.profile;
+              const current = prev || getStoredState().profile;
               const merged = { ...current, blocks: links };
               saveStoredProfile(merged);
               return merged;
@@ -71,7 +116,6 @@ export default function Home() {
           }
         })
         .finally(() => {
-          setIsLoaded(true);
           setIsSyncing(false);
         });
     }
@@ -81,10 +125,13 @@ export default function Home() {
         unsubscribe();
       }
     };
-  }, []);
+  }, [user]);
 
+  // 전역 링크 추가 핸들러
   const handleAddBlockGlobal = async (newBlock: LinkBlock) => {
     if (!profile) return;
+    const currentUserId = user?.uid || "anonymous";
+
     setIsSyncing(true);
     const now = new Date().toISOString();
     const blockWithMeta: LinkBlock = {
@@ -94,13 +141,13 @@ export default function Home() {
       updatedAt: now,
     };
 
-    // 1. Firebase (users/anonymous/links)에 저장
+    // 1. Firebase (users/{currentUserId}/links)에 저장
     try {
-      await addLinkToFirebase(blockWithMeta);
+      await addLinkToFirebase(currentUserId, blockWithMeta);
     } catch (err) {
-      console.error("Firebase 링크 저장 실패:", err);
+      console.error(`Firebase 링크 저장 실패 (경로: users/${currentUserId}/links):`, err);
     } finally {
-      setTimeout(() => setIsSyncing(false), 600);
+      setTimeout(() => setIsSyncing(false), 500);
     }
 
     // 2. 로컬 및 UI 상태 즉시 갱신 (최신순 정렬 반영)
@@ -114,95 +161,125 @@ export default function Home() {
     setViewMode("dashboard");
   };
 
-  if (!isLoaded || !profile) {
+  // 인증 상태 로딩 중 화면
+  if (authLoading || !isLoaded || !profile) {
     return (
       <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center font-sans">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm font-semibold text-slate-400">마이링크 프로필을 불러오는 중...</p>
+          <Loader2 className="w-10 h-10 text-indigo-500 animate-spin" />
+          <p className="text-sm font-semibold text-slate-400">사용자 인증 및 프로필 정보를 불러오는 중...</p>
         </div>
       </div>
     );
   }
 
+  const totalLinksCount = profile.blocks.length;
+  const activeLinksCount = profile.blocks.filter((b) => b.isEnabled).length;
+  const effectiveDisplayName = user?.email
+    ? user.email.split("@")[0]
+    : profile.name || "사용자";
+  const currentUsername = profile.username || effectiveDisplayName;
+  const shareUrl = typeof window !== "undefined"
+    ? `${window.location.origin}/${currentUsername}`
+    : `/${currentUsername}`;
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 font-sans relative">
-      {/* View Mode Top Banner Switcher */}
-      <div className="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2 flex items-center justify-between z-40 text-xs sm:text-sm text-slate-300">
-        <div className="flex items-center gap-2">
-          <span className="font-black text-indigo-400 text-base tracking-tight flex items-center gap-1">
-            <Link2 className="w-4 h-4 stroke-[3]" /> MyLink
-          </span>
-          <span className="hidden sm:inline text-slate-500">|</span>
-          {isSyncing ? (
-            <span className="inline-flex items-center gap-1.5 text-amber-300 text-xs font-mono bg-amber-950/70 border border-amber-800/70 px-2 py-0.5 rounded-md animate-pulse">
-              <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
-              <span>Firebase 갱신 중...</span>
-            </span>
-          ) : (
-            <span className="hidden sm:inline-flex items-center gap-1 text-indigo-300 text-xs font-mono bg-indigo-950/70 border border-indigo-800/70 px-2 py-0.5 rounded-md">
-              <Cloud className="w-3 h-3 text-indigo-400" />
-              <span>Firebase: users/anonymous/links</span>
-            </span>
-          )}
-        </div>
+    <div className="min-h-screen flex flex-col bg-slate-950 font-sans relative text-slate-100">
+      {/* 1. 상단 공통 헤더 (구글 소셜 로그인 / 로그아웃 / Firestore 경로 / 미리보기 & 공유) */}
+      <Header
+        viewMode={viewMode}
+        onViewModeChange={(mode) => {
+          setViewMode(mode);
+          setShowSamplePreview(false);
+        }}
+        onOpenAddModal={() => setIsGlobalAddModalOpen(true)}
+        isSyncing={isSyncing}
+        onOpenPreview={() => setIsPreviewModalOpen(true)}
+        onOpenShare={() => setIsShareModalOpen(true)}
+      />
 
-        <div className="flex items-center gap-2">
-          {/* Prominent Add Link Dialog Button in Top Navbar */}
-          <button
-            onClick={() => setIsGlobalAddModalOpen(true)}
-            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-indigo-600/30 transition hover:scale-105"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            <span>+ 링크 추가 (다이얼로그)</span>
-          </button>
+      {/* 2. 로그인 여부에 따른 화면 분기 */}
+      {!user ? (
+        showSamplePreview ? (
+          <div className="flex-1 flex flex-col">
+            <div className="bg-indigo-950/70 border-b border-indigo-800/60 px-4 py-2.5 text-xs text-indigo-200 flex items-center justify-between">
+              <span>현재 샘플 프로필 미리보기 화면을 둘러보고 있습니다. 로그인하면 실제 Firestore에 저장됩니다.</span>
+              <button
+                onClick={() => setShowSamplePreview(false)}
+                className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition"
+              >
+                안내 화면으로 돌아가기
+              </button>
+            </div>
+            <PublicProfileView profile={profile} />
+          </div>
+        ) : (
+          /* 비로그인 시 친절한 안내 및 구글 로그인 유도 화면 */
+          <UnauthenticatedNotice onPreviewSample={() => setShowSamplePreview(true)} />
+        )
+      ) : (
+        /* 로그인 완료된 사용자 화면 */
+        <div className="flex-1 flex flex-col">
+          {/* 계정 요약 정보 배너 (Firestore 경로, 프로필, 링크 통계, 모바일 미리보기 & 공유) */}
+          <UserInfoBanner
+            profile={profile}
+            totalLinksCount={totalLinksCount}
+            activeLinksCount={activeLinksCount}
+            isSyncing={isSyncing}
+            onOpenPreview={() => setIsPreviewModalOpen(true)}
+            onOpenShare={() => setIsShareModalOpen(true)}
+          />
 
-          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-            <button
-              onClick={() => setViewMode("public")}
-              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-semibold transition text-xs ${
-                viewMode === "public" ? "bg-indigo-600 text-white shadow" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">공개 프로필</span>
-              <span className="sm:hidden">프로필</span>
-            </button>
-
-            <button
-              onClick={() => setViewMode("dashboard")}
-              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-semibold transition text-xs ${
-                viewMode === "dashboard" ? "bg-indigo-600 text-white shadow" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">대시보드 편집기</span>
-              <span className="sm:hidden">대시보드</span>
-            </button>
+          {/* 메인 뷰: 공개 프로필 vs 대시보드 편집기 */}
+          <div className="flex-1">
+            {viewMode === "public" ? (
+              <PublicProfileView profile={profile} />
+            ) : (
+              <AdminDashboard
+                initialProfile={profile}
+                onProfileChange={(newProf) => setProfile(newProf)}
+                onSwitchToPublicView={() => setViewMode("public")}
+                onOpenPreview={() => setIsPreviewModalOpen(true)}
+                onOpenShare={() => setIsShareModalOpen(true)}
+              />
+            )}
           </div>
         </div>
-      </div>
-
-      {/* Main Content Render */}
-      <div className="flex-1">
-        {viewMode === "public" ? (
-          <PublicProfileView profile={profile} />
-        ) : (
-          <AdminDashboard
-            initialProfile={profile}
-            onProfileChange={(newProf) => setProfile(newProf)}
-            onSwitchToPublicView={() => setViewMode("public")}
-          />
-        )}
-      </div>
+      )}
 
       {/* Global Add Link Dialog Modal */}
-      <AddLinkModal
-        isOpen={isGlobalAddModalOpen}
-        onClose={() => setIsGlobalAddModalOpen(false)}
-        onAdd={handleAddBlockGlobal}
-        initialType="LINK"
-      />
+      {user && (
+        <AddLinkModal
+          isOpen={isGlobalAddModalOpen}
+          onClose={() => setIsGlobalAddModalOpen(false)}
+          onAdd={handleAddBlockGlobal}
+          initialType="LINK"
+        />
+      )}
+
+      {/* Real-time Smartphone Preview Modal */}
+      {user && (
+        <PreviewModal
+          isOpen={isPreviewModalOpen}
+          onClose={() => setIsPreviewModalOpen(false)}
+          profile={profile}
+          onOpenShareModal={() => {
+            setIsPreviewModalOpen(false);
+            setIsShareModalOpen(true);
+          }}
+        />
+      )}
+
+      {/* Profile Share Modal (URL Copy, Web Share, QR Code) */}
+      {user && (
+        <ShareModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          url={shareUrl}
+          username={currentUsername}
+          displayName={effectiveDisplayName}
+        />
+      )}
     </div>
   );
 }

@@ -13,7 +13,13 @@ import {
 import { db } from "./firebase";
 import { LinkBlock } from "@/types/mylink";
 
-export const FIREBASE_LINKS_PATH = "users/anonymous/links";
+/**
+ * 사용자별 Firestore 링크 컬렉션 경로를 반환합니다.
+ * 경로 형식: users/{userId}/links
+ */
+export function getUserLinksPath(userId: string = "anonymous"): string {
+  return `users/${userId}/links`;
+}
 
 /**
  * Firestore 문서 데이터를 LinkBlock 형태로 변환
@@ -65,20 +71,35 @@ export function sortByCreatedAtDesc(links: LinkBlock[]): LinkBlock[] {
 }
 
 /**
- * users/anonymous/links 에 새 링크 블록 저장 (마이그레이션 핵심 함수)
+ * users/{userId}/links 에 새 링크 블록 저장
  */
-export async function addLinkToFirebase(link: LinkBlock): Promise<LinkBlock> {
+export async function addLinkToFirebase(userId: string, link: LinkBlock): Promise<LinkBlock>;
+export async function addLinkToFirebase(link: LinkBlock): Promise<LinkBlock>;
+export async function addLinkToFirebase(
+  userIdOrLink: string | LinkBlock,
+  maybeLink?: LinkBlock
+): Promise<LinkBlock> {
   if (!db) {
     throw new Error("Firestore instance is not initialized");
+  }
+
+  let userId = "anonymous";
+  let link: LinkBlock;
+
+  if (typeof userIdOrLink === "string") {
+    userId = userIdOrLink;
+    link = maybeLink!;
+  } else {
+    userId = "anonymous";
+    link = userIdOrLink;
   }
 
   const now = new Date().toISOString();
   const createdAt = link.createdAt || now;
 
-  // Firestore 문서 참조: users -> anonymous -> links -> [link.id]
-  const linkDocRef = doc(db, "users", "anonymous", "links", link.id);
+  // Firestore 문서 참조: users -> {userId} -> links -> [link.id]
+  const linkDocRef = doc(db, "users", userId, "links", link.id);
 
-  // Firestore는 undefined 값을 허용하지 않으므로 null 처리 및 기본값 세팅
   const payload = {
     id: link.id,
     type: link.type,
@@ -99,16 +120,15 @@ export async function addLinkToFirebase(link: LinkBlock): Promise<LinkBlock> {
 }
 
 /**
- * users/anonymous/links 에서 저장된 모든 링크 목록 불러오기 (createdAt 기준 최신순 정렬)
+ * users/{userId}/links 에서 저장된 모든 링크 목록 불러오기 (createdAt 기준 최신순 정렬)
  */
-export async function getLinksFromFirebase(): Promise<LinkBlock[]> {
+export async function getLinksFromFirebase(userId: string = "anonymous"): Promise<LinkBlock[]> {
   try {
     if (!db) return [];
-    const linksCol = collection(db, "users", "anonymous", "links");
+    const linksCol = collection(db, "users", userId, "links");
 
     let snapshot;
     try {
-      // 1순위: Firestore 쿼리로 createdAt 내림차순(최신순) 정렬 조회
       const q = query(linksCol, orderBy("createdAt", "desc"));
       snapshot = await getDocs(q);
     } catch (queryErr) {
@@ -124,25 +144,48 @@ export async function getLinksFromFirebase(): Promise<LinkBlock[]> {
       mapDocToLinkBlock(docSnap.id, docSnap.data())
     );
 
-    // createdAt 기준 최신순 내림차순 정렬 보장
     return sortByCreatedAtDesc(links);
   } catch (error) {
-    console.error("Firestore 링크 목록 불러오기 실패:", error);
+    console.error(`Firestore 링크 목록 불러오기 실패 (경로: users/${userId}/links):`, error);
     return [];
   }
 }
 
 /**
- * users/anonymous/links 실시간 구독 (링크 추가/수정/삭제 시 실시간 갱신 및 createdAt 최신순 정렬)
+ * users/{userId}/links 실시간 구독 (링크 추가/수정/삭제 시 실시간 갱신 및 createdAt 최신순 정렬)
  */
 export function subscribeToLinksFromFirebase(
+  userId: string,
   onUpdate: (links: LinkBlock[]) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe | null;
+export function subscribeToLinksFromFirebase(
+  onUpdate: (links: LinkBlock[]) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe | null;
+export function subscribeToLinksFromFirebase(
+  userIdOrOnUpdate: string | ((links: LinkBlock[]) => void),
+  onUpdateOrOnError?: ((links: LinkBlock[]) => void) | ((error: unknown) => void),
   onError?: (error: unknown) => void
 ): Unsubscribe | null {
   if (!db) return null;
 
+  let userId = "anonymous";
+  let onUpdate: (links: LinkBlock[]) => void;
+  let errorCallback: ((error: unknown) => void) | undefined;
+
+  if (typeof userIdOrOnUpdate === "string") {
+    userId = userIdOrOnUpdate;
+    onUpdate = onUpdateOrOnError as (links: LinkBlock[]) => void;
+    errorCallback = onError;
+  } else {
+    userId = "anonymous";
+    onUpdate = userIdOrOnUpdate;
+    errorCallback = onUpdateOrOnError as ((error: unknown) => void) | undefined;
+  }
+
   try {
-    const linksCol = collection(db, "users", "anonymous", "links");
+    const linksCol = collection(db, "users", userId, "links");
     const q = query(linksCol, orderBy("createdAt", "desc"));
 
     return onSnapshot(
@@ -151,39 +194,59 @@ export function subscribeToLinksFromFirebase(
         const links: LinkBlock[] = snapshot.docs.map((docSnap) =>
           mapDocToLinkBlock(docSnap.id, docSnap.data())
         );
-        onUpdate(sortByCreatedAtDesc(links));
+        if (onUpdate) onUpdate(sortByCreatedAtDesc(links));
       },
       (error) => {
         console.warn("orderBy query onSnapshot failed, falling back to base collection listener:", error);
-        // 혹시 index 이슈 등으로 query snapshot 실패 시 기본 collection 구독 시도
         try {
           return onSnapshot(linksCol, (fallbackSnapshot) => {
             const fallbackLinks: LinkBlock[] = fallbackSnapshot.docs.map((docSnap) =>
               mapDocToLinkBlock(docSnap.id, docSnap.data())
             );
-            onUpdate(sortByCreatedAtDesc(fallbackLinks));
+            if (onUpdate) onUpdate(sortByCreatedAtDesc(fallbackLinks));
           });
         } catch (fbErr) {
-          if (onError) onError(fbErr);
+          if (errorCallback) errorCallback(fbErr);
         }
       }
     );
   } catch (err) {
-    console.error("Firestore links subscription error:", err);
-    if (onError) onError(err);
+    console.error(`Firestore links subscription error (경로: users/${userId}/links):`, err);
+    if (errorCallback) errorCallback(err);
     return null;
   }
 }
 
 /**
- * users/anonymous/links 에서 링크 수정
+ * users/{userId}/links 에서 링크 수정
  */
-export async function updateLinkInFirebase(id: string, updates: Partial<LinkBlock>): Promise<void> {
+export async function updateLinkInFirebase(userId: string, id: string, updates: Partial<LinkBlock>): Promise<void>;
+export async function updateLinkInFirebase(id: string, updates: Partial<LinkBlock>): Promise<void>;
+export async function updateLinkInFirebase(
+  userIdOrId: string,
+  idOrUpdates: string | Partial<LinkBlock>,
+  maybeUpdates?: Partial<LinkBlock>
+): Promise<void> {
   try {
     if (!db) {
       throw new Error("Firestore instance is not initialized");
     }
-    const linkDocRef = doc(db, "users", "anonymous", "links", id);
+
+    let userId = "anonymous";
+    let id = "";
+    let updates: Partial<LinkBlock>;
+
+    if (typeof maybeUpdates !== "undefined") {
+      userId = userIdOrId;
+      id = idOrUpdates as string;
+      updates = maybeUpdates;
+    } else {
+      userId = "anonymous";
+      id = userIdOrId;
+      updates = idOrUpdates as Partial<LinkBlock>;
+    }
+
+    const linkDocRef = doc(db, "users", userId, "links", id);
     const cleanUpdates: Record<string, any> = {
       ...updates,
       updatedAt: new Date().toISOString(),
@@ -195,23 +258,40 @@ export async function updateLinkInFirebase(id: string, updates: Partial<LinkBloc
     });
     await updateDoc(linkDocRef, cleanUpdates);
   } catch (error) {
-    console.error(`Firestore 링크(${id}) 수정 실패:`, error);
+    console.error(`Firestore 링크 수정 실패:`, error);
     throw error;
   }
 }
 
 /**
- * users/anonymous/links 에서 링크 삭제
+ * users/{userId}/links 에서 링크 삭제
  */
-export async function deleteLinkFromFirebase(id: string): Promise<void> {
+export async function deleteLinkFromFirebase(userId: string, id: string): Promise<void>;
+export async function deleteLinkFromFirebase(id: string): Promise<void>;
+export async function deleteLinkFromFirebase(
+  userIdOrId: string,
+  maybeId?: string
+): Promise<void> {
   try {
     if (!db) {
       throw new Error("Firestore instance is not initialized");
     }
-    const linkDocRef = doc(db, "users", "anonymous", "links", id);
+
+    let userId = "anonymous";
+    let id = "";
+
+    if (typeof maybeId !== "undefined") {
+      userId = userIdOrId;
+      id = maybeId;
+    } else {
+      userId = "anonymous";
+      id = userIdOrId;
+    }
+
+    const linkDocRef = doc(db, "users", userId, "links", id);
     await deleteDoc(linkDocRef);
   } catch (error) {
-    console.error(`Firestore 링크(${id}) 삭제 실패:`, error);
+    console.error(`Firestore 링크 삭제 실패:`, error);
     throw error;
   }
 }

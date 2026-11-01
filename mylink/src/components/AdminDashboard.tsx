@@ -9,6 +9,7 @@ import DeleteConfirmModal from "./DeleteConfirmModal";
 import LinkBlockCard from "./LinkBlockCard";
 import { saveStoredProfile, exportStateToJson, importStateFromJson, resetToDefaultData, getStoredState } from "@/lib/storage";
 import { addLinkToFirebase, updateLinkInFirebase, deleteLinkFromFirebase, getLinksFromFirebase, sortByCreatedAtDesc } from "@/lib/firebaseLinks";
+import { useAuth } from "@/context/AuthContext";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,6 +36,7 @@ import {
   Check,
   Globe,
   Smartphone,
+  Share2,
   Cloud,
   Loader2,
 } from "lucide-react";
@@ -43,9 +45,21 @@ interface AdminDashboardProps {
   initialProfile: UserProfile;
   onProfileChange: (newProfile: UserProfile) => void;
   onSwitchToPublicView: () => void;
+  onOpenPreview?: () => void;
+  onOpenShare?: () => void;
 }
 
-export default function AdminDashboard({ initialProfile, onProfileChange, onSwitchToPublicView }: AdminDashboardProps) {
+export default function AdminDashboard({
+  initialProfile,
+  onProfileChange,
+  onSwitchToPublicView,
+  onOpenPreview,
+  onOpenShare,
+}: AdminDashboardProps) {
+  const { user } = useAuth();
+  const currentUserId = user?.uid || "anonymous";
+  const firestorePath = `users/${currentUserId}/links`;
+
   const [profile, setProfile] = useState<UserProfile>(initialProfile);
   const [activeTab, setActiveTab] = useState<"blocks" | "theme" | "analytics" | "backup">("blocks");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -135,9 +149,9 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
       updatedAt: now,
     };
 
-    // 1. Firebase Firestore (users/anonymous/links)에 저장
+    // 1. Firebase Firestore (users/{currentUserId}/links)에 저장
     try {
-      await addLinkToFirebase(blockWithOrder);
+      await addLinkToFirebase(currentUserId, blockWithOrder);
       showToast(`🔥 Firebase에 '${newBlock.title || "새 블록"}'이(가) 저장되었습니다!`);
     } catch (error) {
       console.error("Firebase 저장 오류:", error);
@@ -157,7 +171,7 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
   const refreshLinksFromFirebase = async () => {
     setIsSyncing(true);
     try {
-      const freshLinks = await getLinksFromFirebase();
+      const freshLinks = await getLinksFromFirebase(currentUserId);
       updateProfileState({ ...profile, blocks: freshLinks });
       showToast("🔥 Firebase로부터 최신 링크 목록을 갱신했습니다.");
     } catch (error) {
@@ -172,11 +186,11 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
     setUpdatingBlockId(id);
     setIsSyncing(true);
     try {
-      // 1. Firebase 업데이트 (users/anonymous/links)
-      await updateLinkInFirebase(id, fields);
+      // 1. Firebase 업데이트 (users/{currentUserId}/links)
+      await updateLinkInFirebase(currentUserId, id, fields);
       
       // 2. 갱신형 처리: Firebase에서 최신 목록 다시 불러와서 갱신
-      const freshLinks = await getLinksFromFirebase();
+      const freshLinks = await getLinksFromFirebase(currentUserId);
       if (freshLinks && freshLinks.length > 0) {
         updateProfileState({ ...profile, blocks: freshLinks });
       } else {
@@ -208,11 +222,11 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
     setUpdatingBlockId(blockId);
     setIsSyncing(true);
     try {
-      // 1. Firebase 삭제 (users/anonymous/links)
-      await deleteLinkFromFirebase(blockId);
+      // 1. Firebase 삭제 (users/{currentUserId}/links)
+      await deleteLinkFromFirebase(currentUserId, blockId);
 
       // 2. 갱신형 처리: Firebase에서 최신 목록 다시 불러와서 갱신
-      const freshLinks = await getLinksFromFirebase();
+      const freshLinks = await getLinksFromFirebase(currentUserId);
       updateProfileState({ ...profile, blocks: freshLinks });
       showToast(`🗑️ '${blockTitle}' 삭제 및 Firebase 갱신 완료!`);
     } catch (error) {
@@ -418,7 +432,7 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-extrabold text-base text-white">신규 링크 추가 (다이얼로그)</h3>
                       <span className="text-[10px] bg-indigo-600/40 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded-full font-mono flex items-center gap-1">
-                        <Cloud className="w-3 h-3 text-indigo-400" /> Firebase: users/anonymous/links
+                        <Cloud className="w-3 h-3 text-indigo-400" /> Firebase: {firestorePath}
                       </span>
                       {isSyncing ? (
                         <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full font-mono flex items-center gap-1 animate-pulse">
@@ -430,7 +444,7 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-300 mt-0.5">추가된 링크는 Firebase(users/anonymous/links)에 실시간으로 저장됩니다.</p>
+                    <p className="text-xs text-slate-300 mt-0.5">추가된 링크는 Firebase({firestorePath})에 실시간으로 저장됩니다.</p>
                   </div>
                 </div>
                 <button
@@ -577,7 +591,7 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
                       onClick={refreshLinksFromFirebase}
                       disabled={isSyncing}
                       className="px-2.5 py-1 text-xs rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-                      title="Firebase(users/anonymous/links)에서 최신 데이터 다시 갱신"
+                      title={`Firebase(${firestorePath})에서 최신 데이터 다시 갱신`}
                     >
                       <RotateCw className={`w-3 h-3 text-indigo-400 ${isSyncing ? "animate-spin" : ""}`} />
                       <span>목록 갱신</span>
@@ -950,9 +964,20 @@ export default function AdminDashboard({ initialProfile, onProfileChange, onSwit
         {/* Right Live Preview Panel (5 Cols) */}
         <div className="lg:col-span-5 flex flex-col items-center">
           <div className="sticky top-20 w-full flex flex-col items-center">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-3">
-              <Smartphone className="w-4 h-4 text-indigo-400" />
-              <span>실시간 모바일 렌더링 프리뷰</span>
+            <div className="w-full max-w-[340px] flex items-center justify-between text-xs font-semibold text-slate-400 mb-3 px-1">
+              <div className="flex items-center gap-1.5">
+                <Smartphone className="w-4 h-4 text-indigo-400" />
+                <span>실시간 모바일 렌더링 프리뷰</span>
+              </div>
+              {onOpenShare && (
+                <button
+                  onClick={onOpenShare}
+                  className="flex items-center gap-1 text-[11px] text-indigo-300 hover:text-white bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-800 px-2.5 py-1 rounded-lg transition shadow-sm cursor-pointer"
+                >
+                  <Share2 className="w-3 h-3 text-indigo-400" />
+                  <span>프로필 공유</span>
+                </button>
+              )}
             </div>
 
             {/* Smartphone Chassis Frame */}

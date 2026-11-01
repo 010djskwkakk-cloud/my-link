@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { UserProfile } from "@/types/mylink";
+import { UserProfile, LinkBlock } from "@/types/mylink";
 import { getStoredState, recordPageView } from "@/lib/storage";
 import { getLinksFromFirebase, subscribeToLinksFromFirebase } from "@/lib/firebaseLinks";
 import PublicProfileView from "@/components/PublicProfileView";
@@ -20,7 +20,7 @@ export default function UserProfilePage() {
 
     setIsSyncing(true);
     const unsubscribe = subscribeToLinksFromFirebase(
-      (firebaseLinks) => {
+      (firebaseLinks: LinkBlock[]) => {
         setIsSyncing(true);
         if (firebaseLinks.length > 0) {
           setProfile((prev) => ({
@@ -31,7 +31,7 @@ export default function UserProfilePage() {
         setIsLoaded(true);
         setTimeout(() => setIsSyncing(false), 500);
       },
-      async (err) => {
+      async (err: unknown) => {
         console.warn("Failed to subscribe to Firebase links:", err);
         try {
           const firebaseLinks = await getLinksFromFirebase();
