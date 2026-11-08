@@ -15,7 +15,10 @@ export interface CustomUserProfile {
   uid: string;
   email: string | null;
   displayName: string | null;
+  username?: string | null;
   photoURL: string | null;
+  bio?: string | null;
+  category?: string | null;
   lastLoginAt: string;
 }
 
@@ -34,6 +37,7 @@ interface AuthContextType {
   loading: boolean;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
+  updateUserProfileState: (profile: Partial<CustomUserProfile>) => void;
   error: string | null;
   clearError: () => void;
 }
@@ -44,6 +48,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   loginWithGoogle: async () => {},
   logout: async () => {},
+  updateUserProfileState: () => {},
   error: null,
   clearError: () => {},
 });
@@ -61,13 +66,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const userRef = doc(db, "users", firebaseUser.uid);
       const snapshot = await getDoc(userRef);
 
-      const computedDisplayName = getEmailPrefix(firebaseUser.email, firebaseUser.displayName || "User");
+      const existingData = snapshot.exists() ? snapshot.data() : null;
+      // 기존에 저장된 커스텀 displayName이 있으면 그것을 우선 유지
+      const effectiveDisplayName =
+        existingData?.displayName ||
+        getEmailPrefix(firebaseUser.email, firebaseUser.displayName || "User");
+      const effectiveUsername =
+        existingData?.username ||
+        (firebaseUser.email ? firebaseUser.email.split("@")[0] : "user");
 
       const profileData: CustomUserProfile = {
         uid: firebaseUser.uid,
         email: firebaseUser.email,
-        displayName: computedDisplayName,
-        photoURL: firebaseUser.photoURL,
+        displayName: effectiveDisplayName,
+        username: effectiveUsername,
+        photoURL: existingData?.photoURL || firebaseUser.photoURL,
+        bio: existingData?.bio || "",
+        category: existingData?.category || "",
         lastLoginAt: new Date().toISOString(),
       };
 
@@ -132,6 +147,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearError = () => setError(null);
 
+  const updateUserProfileState = (updated: Partial<CustomUserProfile>) => {
+    setUserProfile((prev) => (prev ? { ...prev, ...updated } : null));
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -140,6 +159,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         loginWithGoogle,
         logout,
+        updateUserProfileState,
         error,
         clearError,
       }}

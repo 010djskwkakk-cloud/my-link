@@ -16,6 +16,7 @@ import {
   ExternalLink,
   MousePointerClick,
   Sparkles,
+  Edit3,
 } from "lucide-react";
 
 interface UserInfoBannerProps {
@@ -25,6 +26,7 @@ interface UserInfoBannerProps {
   isSyncing: boolean;
   onOpenPreview: () => void;
   onOpenShare: () => void;
+  onOpenEditProfile?: () => void;
 }
 
 export default function UserInfoBanner({
@@ -34,6 +36,7 @@ export default function UserInfoBanner({
   isSyncing,
   onOpenPreview,
   onOpenShare,
+  onOpenEditProfile,
 }: UserInfoBannerProps) {
   const { user, userProfile } = useAuth();
   const [copiedPath, setCopiedPath] = useState(false);
@@ -41,16 +44,20 @@ export default function UserInfoBanner({
 
   if (!user) return null;
 
-  // Display Name은 이메일 앞부분(@ 이전) 사용
-  const effectiveDisplayName = user.email
-    ? user.email.split("@")[0]
-    : userProfile?.displayName || user.displayName || "Google 사용자";
+  // Display Name: 사용자가 설정한 프로필 이름 > Firestore 저장 displayName > 이메일 앞부분 순으로 우선 적용
+  const effectiveDisplayName =
+    profile.name ||
+    userProfile?.displayName ||
+    (user.email ? user.email.split("@")[0] : user.displayName) ||
+    "Google 사용자";
+
+  const currentUsername = profile.username || userProfile?.username || (user.email ? user.email.split("@")[0] : "user");
 
   const firestorePath = `users/${user.uid}/links`;
 
   const publicUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/${profile.username || effectiveDisplayName}`
-    : `/${profile.username || effectiveDisplayName}`;
+    ? `${window.location.origin}/${currentUsername}`
+    : `/${currentUsername}`;
 
   // 총 클릭 수 합산
   const totalClicks = profile.blocks.reduce((acc, curr) => acc + (curr.clickCount || 0), 0);
@@ -105,8 +112,17 @@ export default function UserInfoBanner({
                   <ShieldCheck className="w-3 h-3 text-emerald-400" /> Google 연동됨
                 </span>
                 <span className="text-[11px] font-mono text-indigo-300 bg-indigo-950/80 border border-indigo-800/60 px-2 py-0.5 rounded-full">
-                  @{profile.username || effectiveDisplayName}
+                  @{currentUsername}
                 </span>
+                {onOpenEditProfile && (
+                  <button
+                    onClick={onOpenEditProfile}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/40 hover:text-white transition cursor-pointer"
+                    title="프로필 및 Display Name 수정"
+                  >
+                    <Edit3 className="w-3 h-3 text-indigo-400" /> 프로필 수정
+                  </button>
+                )}
               </div>
               <p className="text-xs text-slate-400 font-mono mt-0.5">
                 {user.email || "이메일 없음"}
@@ -164,8 +180,20 @@ export default function UserInfoBanner({
               </div>
             </div>
 
-            {/* Preview & Share Action Buttons */}
+            {/* Action Buttons: Edit Profile, Preview & Share */}
             <div className="flex items-center gap-2">
+              {/* Edit Profile Button */}
+              {onOpenEditProfile && (
+                <button
+                  onClick={onOpenEditProfile}
+                  className="px-3 py-2 rounded-xl bg-indigo-950/70 hover:bg-indigo-900 border border-indigo-700/60 hover:border-indigo-500 text-indigo-200 hover:text-white font-semibold text-xs flex items-center gap-1.5 transition shadow-sm hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  title="Display Name 및 프로필 상세 정보 수정"
+                >
+                  <Edit3 className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>프로필 수정</span>
+                </button>
+              )}
+
               {/* Preview Button */}
               <button
                 onClick={onOpenPreview}

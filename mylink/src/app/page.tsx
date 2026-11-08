@@ -9,6 +9,7 @@ import {
   subscribeToLinksFromFirebase,
   sortByCreatedAtDesc,
 } from "@/lib/firebaseLinks";
+import { getUserProfileFromFirebase, saveUserProfileToFirebase } from "@/lib/userProfile";
 import { useAuth } from "@/context/AuthContext";
 import Header from "@/components/Header";
 import UserInfoBanner from "@/components/UserInfoBanner";
@@ -18,15 +19,17 @@ import AdminDashboard from "@/components/AdminDashboard";
 import AddLinkModal from "@/components/AddLinkModal";
 import PreviewModal from "@/components/PreviewModal";
 import ShareModal from "@/components/ShareModal";
+import ProfileEditModal from "@/components/ProfileEditModal";
 import { Loader2 } from "lucide-react";
 
 export default function Home() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, userProfile, loading: authLoading, updateUserProfileState } = useAuth();
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [viewMode, setViewMode] = useState<"public" | "dashboard">("dashboard");
   const [isLoaded, setIsLoaded] = useState(false);
   const [isGlobalAddModalOpen, setIsGlobalAddModalOpen] = useState(false);
+  const [isProfileEditModalOpen, setIsProfileEditModalOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [showSamplePreview, setShowSamplePreview] = useState(false);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
@@ -40,31 +43,33 @@ export default function Home() {
     setIsLoaded(true);
   }, []);
 
-  // 2. 구글 로그인 사용자 정보 기반 Firestore (users/{user.uid}/links) 실시간 구독
+  // 2. 구글 로그인 사용자 정보 기반 Firestore 프로필 및 링크 실시간 연동
   useEffect(() => {
     if (!user) {
-      // 미로그인 시 기존 프로필 유지
       return;
     }
 
     const currentUserId = user.uid;
     setIsSyncing(true);
 
-    // 로그인된 유저의 프로필 정보 반영 (display name은 이메일 앞부분 사용)
-    const displayNameFromEmail = user.email
-      ? user.email.split("@")[0]
-      : user.displayName || "MyLink 유저";
+    // Firestore users/{uid} 에서 사용자 프로필(display name 등) 불러오기
+    getUserProfileFromFirebase(currentUserId).then((remoteProfile) => {
+      setProfile((prev) => {
+        const base = prev || getStoredState().profile;
+        const displayNameFromEmail = user.email ? user.email.split("@")[0] : user.displayName || "MyLink 유저";
 
-    setProfile((prev) => {
-      const base = prev || getStoredState().profile;
-      const updatedProfile: UserProfile = {
-        ...base,
-        name: displayNameFromEmail,
-        username: user.email ? user.email.split("@")[0] : base.username,
-        profileImageUrl: user.photoURL || base.profileImageUrl,
-      };
-      saveStoredProfile(updatedProfile);
-      return updatedProfile;
+        const updatedProfile: UserProfile = {
+          ...base,
+          name: remoteProfile?.name || base.name || displayNameFromEmail,
+          username: remoteProfile?.username || base.username || (user.email ? user.email.split("@")[0] : "user"),
+          bio: remoteProfile?.bio !== undefined ? remoteProfile.bio : base.bio,
+          category: remoteProfile?.category !== undefined ? remoteProfile.category : base.category,
+          profileImageUrl: remoteProfile?.profileImageUrl || user.photoURL || base.profileImageUrl,
+          isVerified: remoteProfile?.isVerified !== undefined ? remoteProfile.isVerified : base.isVerified,
+        };
+        saveStoredProfile(updatedProfile);
+        return updatedProfile;
+      });
     });
 
     // Firestore users/{user.uid}/links 구독
@@ -175,10 +180,11 @@ export default function Home() {
 
   const totalLinksCount = profile.blocks.length;
   const activeLinksCount = profile.blocks.filter((b) => b.isEnabled).length;
-  const effectiveDisplayName = user?.email
-    ? user.email.split("@")[0]
-    : profile.name || "사용자";
-  const currentUsername = profile.username || effectiveDisplayName;
+  const effectiveDisplayName =
+    profile.name ||
+    userProfile?.displayName ||
+    (user?.email ? user.email.split("@")[0] : "사용자");
+  const currentUsername = profile.username || userProfile?.username || effectiveDisplayName;
   const shareUrl = typeof window !== "undefined"
     ? `${window.location.origin}/${currentUsername}`
     : `/${currentUsername}`;
@@ -196,6 +202,7 @@ export default function Home() {
         isSyncing={isSyncing}
         onOpenPreview={() => setIsPreviewModalOpen(true)}
         onOpenShare={() => setIsShareModalOpen(true)}
+        onOpenEditProfile={() => setIsProfileEditModalOpen(true)}
       />
 
       {/* 2. 로그인 여부에 따른 화면 분기 */}
@@ -228,6 +235,7 @@ export default function Home() {
             isSyncing={isSyncing}
             onOpenPreview={() => setIsPreviewModalOpen(true)}
             onOpenShare={() => setIsShareModalOpen(true)}
+            onOpenEditProfile={() => setIsProfileEditModalOpen(true)}
           />
 
           {/* 메인 뷰: 공개 프로필 vs 대시보드 편집기 */}
@@ -237,14 +245,34 @@ export default function Home() {
             ) : (
               <AdminDashboard
                 initialProfile={profile}
-                onProfileChange={(newProf) => setProfile(newProf)}
+                onProfileChange={(newProf) => {
+                  setProfile(newProf);
+                  saveStoredProfile(newProf);
+                  if (user?.uid) {
+                    saveUserProfileToFirebase(user.uid, newProf);
+                  }
+                }}
                 onSwitchToPublicView={() => setViewMode("public")}
                 onOpenPreview={() => setIsPreviewModalOpen(true)}
                 onOpenShare={() => setIsShareModalOpen(true)}
+                onOpenEditProfile={() => setIsProfileEditModalOpen(true)}
               />
             )}
           </div>
         </div>
+      )}
+
+      {/* Profile Edit Dialog Modal */}
+      {user && (
+        <ProfileEditModal
+          isOpen={isProfileEditModalOpen}
+          onClose={() => setIsProfileEditModalOpen(false)}
+          profile={profile}
+          onSaveSuccess={(updatedProf) => {
+            setProfile(updatedProf);
+            saveStoredProfile(updatedProf);
+          }}
+        />
       )}
 
       {/* Global Add Link Dialog Modal */}

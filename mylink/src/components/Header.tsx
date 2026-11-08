@@ -26,6 +26,7 @@ interface HeaderProps {
   isSyncing: boolean;
   onOpenPreview?: () => void;
   onOpenShare?: () => void;
+  onOpenEditProfile?: () => void;
 }
 
 export default function Header({
@@ -35,15 +36,17 @@ export default function Header({
   isSyncing,
   onOpenPreview,
   onOpenShare,
+  onOpenEditProfile,
 }: HeaderProps) {
   const { user, userProfile, loading, loginWithGoogle, logout, error, clearError } = useAuth();
   const [copiedUid, setCopiedUid] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  // display name은 이메일 앞부분(@ 앞의 아이디)을 우선 사용
-  const effectiveDisplayName = user?.email
-    ? user.email.split("@")[0]
-    : userProfile?.displayName || user?.displayName || "사용자";
+  // display name: 설정된 displayName 우선 적용
+  const effectiveDisplayName =
+    userProfile?.displayName ||
+    (user?.email ? user.email.split("@")[0] : user?.displayName) ||
+    "사용자";
 
   const handleLogin = async () => {
     try {
@@ -176,7 +179,11 @@ export default function Header({
 
               {/* User Profile Card & Logout */}
               <div className="flex items-center gap-2 pl-1 border-l border-slate-800">
-                <div className="flex items-center gap-2 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 px-2 sm:px-2.5 py-1 rounded-xl transition">
+                <div
+                  onClick={onOpenEditProfile}
+                  title="프로필 수정 (Display Name 변경)"
+                  className="flex items-center gap-2 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-indigo-500/60 px-2 sm:px-2.5 py-1 rounded-xl transition cursor-pointer"
+                >
                   {user.photoURL ? (
                     <img
                       src={user.photoURL}

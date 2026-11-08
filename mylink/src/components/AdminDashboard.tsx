@@ -9,6 +9,7 @@ import DeleteConfirmModal from "./DeleteConfirmModal";
 import LinkBlockCard from "./LinkBlockCard";
 import { saveStoredProfile, exportStateToJson, importStateFromJson, resetToDefaultData, getStoredState } from "@/lib/storage";
 import { addLinkToFirebase, updateLinkInFirebase, deleteLinkFromFirebase, getLinksFromFirebase, sortByCreatedAtDesc } from "@/lib/firebaseLinks";
+import { checkDisplayNameDuplicate, saveUserProfileToFirebase } from "@/lib/userProfile";
 import { useAuth } from "@/context/AuthContext";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -39,6 +40,7 @@ import {
   Share2,
   Cloud,
   Loader2,
+  Edit3,
 } from "lucide-react";
 
 interface AdminDashboardProps {
@@ -47,6 +49,7 @@ interface AdminDashboardProps {
   onSwitchToPublicView: () => void;
   onOpenPreview?: () => void;
   onOpenShare?: () => void;
+  onOpenEditProfile?: () => void;
 }
 
 export default function AdminDashboard({
@@ -55,6 +58,7 @@ export default function AdminDashboard({
   onSwitchToPublicView,
   onOpenPreview,
   onOpenShare,
+  onOpenEditProfile,
 }: AdminDashboardProps) {
   const { user } = useAuth();
   const currentUserId = user?.uid || "anonymous";
@@ -84,8 +88,28 @@ export default function AdminDashboard({
   };
 
   const updateProfileState = (updated: UserProfile) => {
+    // 변경된 사항이 없으면 업데이트를 진행하지 않음
+    if (
+      profile.name === updated.name &&
+      profile.username === updated.username &&
+      profile.bio === updated.bio &&
+      profile.profileImageUrl === updated.profileImageUrl &&
+      profile.category === updated.category &&
+      profile.isVerified === updated.isVerified &&
+      profile.theme === updated.theme &&
+      profile.socialLinks === updated.socialLinks &&
+      profile.blocks === updated.blocks
+    ) {
+      return;
+    }
+
     setProfile(updated);
     saveStoredProfile(updated);
+    if (user?.uid) {
+      saveUserProfileToFirebase(user.uid, updated).catch((err) => {
+        console.warn("프로필 Firestore 동기화:", err);
+      });
+    }
     onProfileChange(updated);
   };
 
@@ -457,18 +481,44 @@ export default function AdminDashboard({
               {/* Profile Info Form Card */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4" /> 기본 프로필 정보
-                  </CardTitle>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-indigo-400" /> 기본 프로필 정보
+                    </CardTitle>
+                    {onOpenEditProfile && (
+                      <button
+                        onClick={onOpenEditProfile}
+                        className="py-1 px-2.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 hover:text-white border border-indigo-500/40 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                        title="모달 팝업으로 상세 프로필 및 중복 확인 수정"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>프로필 수정 (모달 & 중복 확인)</span>
+                      </button>
+                    )}
+                  </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-400 mb-1">이름 / 브랜드명</label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-semibold text-slate-400">
+                          이름 / Display Name
+                        </label>
+                        {onOpenEditProfile && (
+                          <button
+                            type="button"
+                            onClick={onOpenEditProfile}
+                            className="text-[10px] text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-2"
+                          >
+                            중복 확인하기
+                          </button>
+                        )}
+                      </div>
                       <Input
                         type="text"
                         value={profile.name}
                         onChange={(e) => updateProfileState({ ...profile, name: e.target.value })}
+                        placeholder="표시할 이름"
                       />
                     </div>
 
@@ -478,6 +528,7 @@ export default function AdminDashboard({
                         type="text"
                         value={profile.username}
                         onChange={(e) => updateProfileState({ ...profile, username: e.target.value.toLowerCase().replace(/\s+/g, "_") })}
+                        placeholder="username"
                       />
                     </div>
                   </div>
