@@ -247,8 +247,8 @@ export default function Home() {
     (user?.email ? user.email.split("@")[0] : "사용자");
   const currentUsername = profile.username || userProfile?.username || effectiveDisplayName;
   const shareUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/${currentUsername}`
-    : `/${currentUsername}`;
+    ? `${window.location.origin}/${encodeURIComponent(effectiveDisplayName)}`
+    : `/${encodeURIComponent(effectiveDisplayName)}`;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-950 font-sans relative text-slate-100">

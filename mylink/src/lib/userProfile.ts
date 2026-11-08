@@ -183,3 +183,85 @@ export async function getUserProfileFromFirebase(
     return null;
   }
 }
+
+export interface SearchedUserResult {
+  userId: string;
+  profile: Partial<UserProfile>;
+  rawDocData: Record<string, any>;
+}
+
+/**
+ * displayName (또는 username)으로 Firestore users 컬렉션에서 사용자 검색
+ * 1) displayName 일치 유저 검색
+ * 2) 없으면 username 일치 유저 검색
+ */
+export async function findUserByDisplayName(
+  displayNameOrUsername: string
+): Promise<SearchedUserResult | null> {
+  const queryTerm = displayNameOrUsername.trim();
+  if (!queryTerm) return null;
+
+  if (!db) {
+    return null;
+  }
+
+  try {
+    const usersCol = collection(db, "users");
+
+    // 1. displayName 필드로 먼저 검색
+    const displayNameQuery = query(
+      usersCol,
+      where("displayName", "==", queryTerm),
+      limit(1)
+    );
+    let snapshot = await getDocs(displayNameQuery);
+
+    // 2. 만약 displayName으로 찾지 못했다면 username 필드로 검색 (영문 소문자/원본)
+    if (snapshot.empty) {
+      const usernameQuery = query(
+        usersCol,
+        where("username", "==", queryTerm.toLowerCase()),
+        limit(1)
+      );
+      snapshot = await getDocs(usernameQuery);
+    }
+
+    // 3. 여전히 없으면 username 원본 값으로 한 번 더 시도
+    if (snapshot.empty && queryTerm !== queryTerm.toLowerCase()) {
+      const usernameRawQuery = query(
+        usersCol,
+        where("username", "==", queryTerm),
+        limit(1)
+      );
+      snapshot = await getDocs(usernameRawQuery);
+    }
+
+    if (snapshot.empty) {
+      return null;
+    }
+
+    const matchedDoc = snapshot.docs[0];
+    const data = matchedDoc.data();
+
+    const profile: Partial<UserProfile> = {
+      id: matchedDoc.id,
+      name: data.displayName || data.name || queryTerm,
+      username: data.username || data.displayName || queryTerm,
+      bio: data.bio || "",
+      profileImageUrl: data.photoURL || data.profileImageUrl || "",
+      category: data.category || "",
+      isVerified: Boolean(data.isVerified),
+      theme: data.theme,
+      socialLinks: data.socialLinks || [],
+    };
+
+    return {
+      userId: matchedDoc.id,
+      profile,
+      rawDocData: data,
+    };
+  } catch (error) {
+    console.error("사용자 검색 실패 (displayName):", error);
+    return null;
+  }
+}

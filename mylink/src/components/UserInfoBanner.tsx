@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { UserProfile } from "@/types/mylink";
 import {
@@ -56,8 +57,8 @@ export default function UserInfoBanner({
   const firestorePath = `users/${user.uid}/links`;
 
   const publicUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/${currentUsername}`
-    : `/${currentUsername}`;
+    ? `${window.location.origin}/${encodeURIComponent(effectiveDisplayName)}`
+    : `/${encodeURIComponent(effectiveDisplayName)}`;
 
   // 총 클릭 수 합산
   const totalClicks = profile.blocks.reduce((acc, curr) => acc + (curr.clickCount || 0), 0);
@@ -180,8 +181,18 @@ export default function UserInfoBanner({
               </div>
             </div>
 
-            {/* Action Buttons: Edit Profile, Preview & Share */}
+            {/* Action Buttons: 내 페이지 방문, Edit Profile, Preview & Share */}
             <div className="flex items-center gap-2">
+              {/* Personal Page Link Button */}
+              <Link
+                href={`/${encodeURIComponent(effectiveDisplayName)}`}
+                className="px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 hover:border-indigo-400 text-indigo-200 hover:text-white font-semibold text-xs flex items-center gap-1.5 transition shadow-sm hover:scale-[1.02] active:scale-[0.98]"
+                title={`개인별 링크 페이지 (/${effectiveDisplayName}) 방문`}
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
+                <span>내 페이지</span>
+              </Link>
+
               {/* Edit Profile Button */}
               {onOpenEditProfile && (
                 <button
