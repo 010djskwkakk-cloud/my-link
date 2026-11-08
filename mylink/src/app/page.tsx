@@ -20,7 +20,7 @@ import AddLinkModal from "@/components/AddLinkModal";
 import PreviewModal from "@/components/PreviewModal";
 import ShareModal from "@/components/ShareModal";
 import ProfileEditModal from "@/components/ProfileEditModal";
-import { Loader2 } from "lucide-react";
+import { Loader2, AlertCircle, Check } from "lucide-react";
 
 export default function Home() {
   const { user, userProfile, loading: authLoading, updateUserProfileState } = useAuth();
@@ -34,6 +34,10 @@ export default function Home() {
   const [showSamplePreview, setShowSamplePreview] = useState(false);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [profileToast, setProfileToast] = useState<{
+    message: string;
+    type: "info" | "success" | "error";
+  } | null>(null);
 
   // 1. 초기 로컬 스토리지 로드
   useEffect(() => {
@@ -166,6 +170,63 @@ export default function Home() {
     setViewMode("dashboard");
   };
 
+  // 🚀 낙관적 프로필 업데이트 핸들러 (Optimistic Update with Automatic Rollback)
+  const handleOptimisticProfileUpdate = async (newProfile: UserProfile) => {
+    if (!profile) return;
+    const previousProfile = { ...profile };
+
+    // 1. 낙관적 업데이트: UI 및 로컬 스토리지에 즉시 반영 (대기 시간 0ms)
+    setProfile(newProfile);
+    saveStoredProfile(newProfile);
+    updateUserProfileState({
+      displayName: newProfile.name,
+      username: newProfile.username,
+      photoURL: newProfile.profileImageUrl,
+      bio: newProfile.bio,
+      category: newProfile.category,
+    });
+    setProfileToast({
+      message: "✨ 프로필이 즉시 반영되었습니다. (클라우드 동기화 중...)",
+      type: "info",
+    });
+
+    // 2. 백그라운드 Firestore 비동기 저장
+    if (user?.uid) {
+      try {
+        setIsSyncing(true);
+        await saveUserProfileToFirebase(user.uid, newProfile);
+        setTimeout(() => {
+          setIsSyncing(false);
+          setProfileToast({
+            message: "🔥 프로필이 Firebase 클라우드에 안전하게 동기화되었습니다!",
+            type: "success",
+          });
+          setTimeout(() => setProfileToast(null), 3000);
+        }, 300);
+      } catch (err) {
+        console.error("Firebase 프로필 저장 실패, 이전 상태로 롤백합니다:", err);
+        // 3. 에러 발생 시 이전 상태로 롤백 (Rollback)
+        setProfile(previousProfile);
+        saveStoredProfile(previousProfile);
+        updateUserProfileState({
+          displayName: previousProfile.name,
+          username: previousProfile.username,
+          photoURL: previousProfile.profileImageUrl,
+          bio: previousProfile.bio,
+          category: previousProfile.category,
+        });
+        setIsSyncing(false);
+        setProfileToast({
+          message: "❌ 클라우드 저장 실패로 이전 프로필로 복원되었습니다.",
+          type: "error",
+        });
+        setTimeout(() => setProfileToast(null), 4000);
+      }
+    } else {
+      setTimeout(() => setProfileToast(null), 2500);
+    }
+  };
+
   // 인증 상태 로딩 중 화면
   if (authLoading || !isLoaded || !profile) {
     return (
@@ -191,6 +252,28 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-950 font-sans relative text-slate-100">
+      {/* 낙관적 업데이트 피드백 토스트 알림 */}
+      {profileToast && (
+        <div
+          className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-bold shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-3 duration-200 border ${
+            profileToast.type === "error"
+              ? "bg-rose-950/95 border-rose-800 text-rose-200"
+              : profileToast.type === "info"
+              ? "bg-indigo-950/95 border-indigo-700 text-indigo-200"
+              : "bg-emerald-950/95 border-emerald-700 text-emerald-200"
+          }`}
+        >
+          {profileToast.type === "info" ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400" />
+          ) : profileToast.type === "error" ? (
+            <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
+          ) : (
+            <Check className="w-3.5 h-3.5 stroke-[3] text-emerald-400" />
+          )}
+          <span>{profileToast.message}</span>
+        </div>
+      )}
+
       {/* 1. 상단 공통 헤더 (구글 소셜 로그인 / 로그아웃 / Firestore 경로 / 미리보기 & 공유) */}
       <Header
         viewMode={viewMode}
@@ -245,13 +328,7 @@ export default function Home() {
             ) : (
               <AdminDashboard
                 initialProfile={profile}
-                onProfileChange={(newProf) => {
-                  setProfile(newProf);
-                  saveStoredProfile(newProf);
-                  if (user?.uid) {
-                    saveUserProfileToFirebase(user.uid, newProf);
-                  }
-                }}
+                onProfileChange={handleOptimisticProfileUpdate}
                 onSwitchToPublicView={() => setViewMode("public")}
                 onOpenPreview={() => setIsPreviewModalOpen(true)}
                 onOpenShare={() => setIsShareModalOpen(true)}
@@ -262,16 +339,13 @@ export default function Home() {
         </div>
       )}
 
-      {/* Profile Edit Dialog Modal */}
+      {/* Profile Edit Dialog Modal (낙관적 업데이트 적용) */}
       {user && (
         <ProfileEditModal
           isOpen={isProfileEditModalOpen}
           onClose={() => setIsProfileEditModalOpen(false)}
           profile={profile}
-          onSaveSuccess={(updatedProf) => {
-            setProfile(updatedProf);
-            saveStoredProfile(updatedProf);
-          }}
+          onSaveSuccess={handleOptimisticProfileUpdate}
         />
       )}
 

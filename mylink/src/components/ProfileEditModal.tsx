@@ -267,42 +267,21 @@ export default function ProfileEditModal({
       }
     }
 
-    try {
-      setIsSaving(true);
-      const updatedProfile: UserProfile = {
-        ...profile,
-        name: trimmedDisplayName,
-        username: trimmedUsername,
-        bio: bio.trim(),
-        profileImageUrl: profileImageUrl.trim(),
-        category: category.trim(),
-        isVerified,
-        updatedAt: new Date().toISOString(),
-      };
+    const updatedProfile: UserProfile = {
+      ...profile,
+      name: trimmedDisplayName,
+      username: trimmedUsername,
+      bio: bio.trim(),
+      profileImageUrl: profileImageUrl.trim(),
+      category: category.trim(),
+      isVerified,
+      updatedAt: new Date().toISOString(),
+    };
 
-      // 1. Firestore users/{uid} 문서에 영구 저장
-      if (user?.uid) {
-        await saveUserProfileToFirebase(user.uid, updatedProfile);
-      }
-
-      // 2. AuthContext에 반영
-      updateUserProfileState({
-        displayName: trimmedDisplayName,
-        username: trimmedUsername,
-        photoURL: profileImageUrl.trim(),
-        bio: bio.trim(),
-        category: category.trim(),
-      });
-
-      // 3. 콜백 호출
-      onSaveSuccess(updatedProfile);
-      onClose();
-    } catch (err: any) {
-      console.error("프로필 저장 실패:", err);
-      setGeneralError(err.message || "프로필 저장 중 문제가 발생했습니다.");
-    } finally {
-      setIsSaving(false);
-    }
+    // 낙관적 업데이트 (Optimistic Update):
+    // 네트워크 대기 없이 즉시 모달을 닫고 UI 상태를 먼저 업데이트
+    onClose();
+    onSaveSuccess(updatedProfile);
   };
 
   // 빠른 기본 아바타 선택
