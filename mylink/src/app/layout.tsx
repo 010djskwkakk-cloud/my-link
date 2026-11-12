@@ -14,6 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "https://mylink.app"
+  ),
   title: "MyLink - 스마트 개인화 링크 프로필",
   description: "구글 소셜 로그인 기반 나만의 Firestore 개인화 링크 모음 플랫폼",
 };
