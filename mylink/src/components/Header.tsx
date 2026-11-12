@@ -22,11 +22,12 @@ import {
   ChevronDown,
   Edit3,
   Globe,
+  Sparkles,
 } from "lucide-react";
 
 interface HeaderProps {
-  viewMode: "public" | "dashboard";
-  onViewModeChange: (mode: "public" | "dashboard") => void;
+  viewMode: "public" | "dashboard" | "landing";
+  onViewModeChange: (mode: "public" | "dashboard" | "landing") => void;
   onOpenAddModal: () => void;
   isSyncing: boolean;
   onOpenPreview?: () => void;
@@ -112,7 +113,7 @@ export default function Header({
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
         {/* Brand & Firestore Path */}
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-          <div className="flex items-center gap-1.5 cursor-pointer" onClick={() => onViewModeChange("public")}>
+          <div className="flex items-center gap-1.5 cursor-pointer" onClick={() => onViewModeChange("landing")}>
             <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
               <Link2 className="w-4 h-4 text-white stroke-[2.5]" />
             </div>
@@ -169,6 +170,19 @@ export default function Header({
 
               {/* View Mode Toggle */}
               <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button
+                  onClick={() => onViewModeChange("landing")}
+                  title="서비스 소개 랜딩 페이지 둘러보기"
+                  className={`px-2 sm:px-2.5 py-1 rounded-lg flex items-center gap-1.5 font-medium transition text-xs ${
+                    viewMode === "landing"
+                      ? "bg-indigo-600 text-white shadow-sm"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="hidden md:inline">소개</span>
+                </button>
+
                 <button
                   onClick={() => onViewModeChange("public")}
                   className={`px-2.5 sm:px-3 py-1 rounded-lg flex items-center gap-1.5 font-medium transition text-xs ${

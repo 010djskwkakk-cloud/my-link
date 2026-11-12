@@ -13,20 +13,20 @@ import { getUserProfileFromFirebase, saveUserProfileToFirebase } from "@/lib/use
 import { useAuth } from "@/context/AuthContext";
 import Header from "@/components/Header";
 import UserInfoBanner from "@/components/UserInfoBanner";
-import UnauthenticatedNotice from "@/components/UnauthenticatedNotice";
 import PublicProfileView from "@/components/PublicProfileView";
 import AdminDashboard from "@/components/AdminDashboard";
 import AddLinkModal from "@/components/AddLinkModal";
 import PreviewModal from "@/components/PreviewModal";
 import ShareModal from "@/components/ShareModal";
 import ProfileEditModal from "@/components/ProfileEditModal";
+import LandingPage from "@/components/LandingPage";
 import { Loader2, AlertCircle, Check } from "lucide-react";
 
 export default function Home() {
   const { user, userProfile, loading: authLoading, updateUserProfileState } = useAuth();
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [viewMode, setViewMode] = useState<"public" | "dashboard">("dashboard");
+  const [viewMode, setViewMode] = useState<"public" | "dashboard" | "landing">("dashboard");
   const [isLoaded, setIsLoaded] = useState(false);
   const [isGlobalAddModalOpen, setIsGlobalAddModalOpen] = useState(false);
   const [isProfileEditModalOpen, setIsProfileEditModalOpen] = useState(false);
@@ -296,46 +296,60 @@ export default function Home() {
               <span>현재 샘플 프로필 미리보기 화면을 둘러보고 있습니다. 로그인하면 실제 Firestore에 저장됩니다.</span>
               <button
                 onClick={() => setShowSamplePreview(false)}
-                className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition"
+                className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition cursor-pointer"
               >
-                안내 화면으로 돌아가기
+                랜딩 페이지로 돌아가기
               </button>
             </div>
             <PublicProfileView profile={profile} />
           </div>
         ) : (
-          /* 비로그인 시 친절한 안내 및 구글 로그인 유도 화면 */
-          <UnauthenticatedNotice onPreviewSample={() => setShowSamplePreview(true)} />
+          /* 비로그인 시 개선된 인터랙티브 랜딩 페이지 */
+          <LandingPage
+            onPreviewSample={() => setShowSamplePreview(true)}
+            isLoggedIn={false}
+          />
         )
       ) : (
         /* 로그인 완료된 사용자 화면 */
         <div className="flex-1 flex flex-col">
-          {/* 계정 요약 정보 배너 (Firestore 경로, 프로필, 링크 통계, 모바일 미리보기 & 공유) */}
-          <UserInfoBanner
-            profile={profile}
-            totalLinksCount={totalLinksCount}
-            activeLinksCount={activeLinksCount}
-            isSyncing={isSyncing}
-            onOpenPreview={() => setIsPreviewModalOpen(true)}
-            onOpenShare={() => setIsShareModalOpen(true)}
-            onOpenEditProfile={() => setIsProfileEditModalOpen(true)}
-          />
-
-          {/* 메인 뷰: 공개 프로필 vs 대시보드 편집기 */}
-          <div className="flex-1">
-            {viewMode === "public" ? (
-              <PublicProfileView profile={profile} />
-            ) : (
-              <AdminDashboard
-                initialProfile={profile}
-                onProfileChange={handleOptimisticProfileUpdate}
-                onSwitchToPublicView={() => setViewMode("public")}
+          {viewMode === "landing" ? (
+            /* 로그인 상태에서도 둘러볼 수 있는 서비스 소개 랜딩 페이지 */
+            <LandingPage
+              onPreviewSample={() => setViewMode("public")}
+              onGoToDashboard={() => setViewMode("dashboard")}
+              isLoggedIn={true}
+            />
+          ) : (
+            <>
+              {/* 계정 요약 정보 배너 (Firestore 경로, 프로필, 링크 통계, 모바일 미리보기 & 공유) */}
+              <UserInfoBanner
+                profile={profile}
+                totalLinksCount={totalLinksCount}
+                activeLinksCount={activeLinksCount}
+                isSyncing={isSyncing}
                 onOpenPreview={() => setIsPreviewModalOpen(true)}
                 onOpenShare={() => setIsShareModalOpen(true)}
                 onOpenEditProfile={() => setIsProfileEditModalOpen(true)}
               />
-            )}
-          </div>
+
+              {/* 메인 뷰: 공개 프로필 vs 대시보드 편집기 */}
+              <div className="flex-1">
+                {viewMode === "public" ? (
+                  <PublicProfileView profile={profile} />
+                ) : (
+                  <AdminDashboard
+                    initialProfile={profile}
+                    onProfileChange={handleOptimisticProfileUpdate}
+                    onSwitchToPublicView={() => setViewMode("public")}
+                    onOpenPreview={() => setIsPreviewModalOpen(true)}
+                    onOpenShare={() => setIsShareModalOpen(true)}
+                    onOpenEditProfile={() => setIsProfileEditModalOpen(true)}
+                  />
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
 
