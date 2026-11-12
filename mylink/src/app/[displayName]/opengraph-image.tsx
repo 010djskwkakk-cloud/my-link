@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
 import { getOgFonts } from "@/lib/ogFont";
-import { findUserByDisplayName } from "@/lib/userProfile";
 
 export const runtime = "nodejs";
 
@@ -36,6 +35,8 @@ export default async function OpenGraphImage({ params }: Props) {
   let accentColor = "#6366f1"; // 기본 인디고 테마
 
   try {
+    // 빌드 타임에 Firebase가 초기화되지 않도록 동적 import 사용
+    const { findUserByDisplayName } = await import("@/lib/userProfile");
     const searchResult = await findUserByDisplayName(decodedDisplayName);
     if (searchResult) {
       const { profile, rawDocData } = searchResult;
